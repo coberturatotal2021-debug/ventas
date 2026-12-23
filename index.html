@@ -1,0 +1,3083 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <!-- Ajuste táctil nativo: evita zoom en inputs y respeta el notch de la pantalla -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>COBERTURA TOTAL | Gestión Comercial</title>
+
+  <!-- Colores y comportamiento de pantalla completa en Android e iOS -->
+  <meta name="theme-color" content="#004a99">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Cobertura Total">
+  <!-- Evita que RUC, cédulas o códigos de factura se marquen como llamadas -->
+  <meta name="format-detection" content="telephone=no">
+
+  <!-- Enlace al manifiesto de la aplicación -->
+  <link rel="manifest" href="./manifest.json">
+
+  <!-- Ícono SVG con namespace W3C completo -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23004a99'/%3E%3Ctext x='50' y='67' font-family='Arial,sans-serif' font-weight='900' font-size='48' fill='white' text-anchor='middle'%3ECT%3C/text%3E%3C/svg%3E">
+
+  <!-- Ícono de respaldo en PNG para Android e iOS -->
+  <link rel="apple-touch-icon" href="./icon-192.png">
+
+  <!-- Registro del Service Worker solo en HTTP/HTTPS (no en file://) -->
+  <script>
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+          .then(reg => console.log('App lista para modo offline:', reg.scope))
+          .catch(err => console.warn('Error al registrar Service Worker:', err));
+      });
+    }
+  </script>
+</head>
+<body>
+
+  <style>
+    :root { --primary: #004a99; --dark: #003366; --accent: #00a8e8; --bg: #f0f4f8; --text: #1e293b; --muted: #64748b; --border: #e2e8f0; --danger: #dc2626; --success: #16a34a; --wa: #25d366; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); display: flex; min-height: 100vh; overflow-x: hidden; }
+    aside { width: 240px; background: var(--dark); color: white; display: flex; flex-direction: column; position: fixed; inset: 0 auto 0 0; z-index: 100; }
+    .brand { padding: 18px; background: var(--primary); font-weight: 800; font-size: 1.1rem; display: flex; align-items: center; gap: 10px; }
+    .brand span { background: var(--accent); padding: 4px 10px; border-radius: 6px; }
+    .menu { padding: 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .m-btn { background: transparent; border: none; color: #cbd5e1; padding: 12px; border-radius: 8px; text-align: left; font-size: 0.9rem; cursor: pointer; font-weight: 600; }
+    .m-btn.active, .m-btn:hover { background: var(--accent); color: white; }
+    main { flex: 1; margin-left: 240px; padding-bottom: 75px; width: 100%; }
+    header { background: white; padding: 14px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 90; }
+    .pill { background: #dcfce7; color: var(--success); font-size: 0.75rem; padding: 4px 10px; border-radius: 20px; font-weight: 700; }
+    .pill.off { background: #fee2e2; color: var(--danger); }
+    .wrap { padding: 18px 20px; max-width: 1150px; margin: auto; }
+    .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 18px; }
+    .kpi { background: white; padding: 12px; border-radius: 8px; border: 1px solid var(--border); border-top: 4px solid var(--primary); }
+    .kpi small { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; font-weight: 700; display: block; }
+    .kpi strong { font-size: 1.25rem; margin-top: 4px; display: block; }
+    .sec { display: none; }
+    .sec.active { display: block; }
+    .bar { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .bar input { flex: 1; min-width: 200px; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; }
+    input, select { font-size: 16px !important; }
+    .btn { border: none; padding: 10px 14px; border-radius: 8px; font-weight: 600; font-size: 0.85rem; cursor: pointer; min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .btn-p { background: var(--primary); color: white; }
+    .btn-s { background: var(--success); color: white; }
+    .btn-d { background: var(--danger); color: white; }
+    .btn-l { background: #e2e8f0; color: #334155; }
+    .btn-w { background: var(--wa); color: white; width: 100%; }
+    .box { background: white; padding: 16px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 16px; }
+    .grid-in { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
+    .grid-in input, .grid-in select { padding: 9px; border: 1px solid #cbd5e1; border-radius: 6px; width: 100%; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+    .card { background: white; padding: 14px; border-radius: 10px; border: 1px solid var(--border); border-left: 5px solid var(--primary); display: flex; flex-direction: column; justify-content: space-between; }
+    .card.vis { border-left-color: var(--success); }
+    .c-btns { display: grid; grid-template-columns: 1fr 1fr 44px; gap: 6px; margin-top: 12px; }
+    .debt { background: #fef2f2; color: var(--danger); padding: 6px 10px; border-radius: 6px; font-size: 0.8rem; font-weight: 700; display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; align-items: center; justify-content: center; padding: 12px; }
+    .modal.open { display: flex; }
+    .m-box { background: var(--bg); width: 100%; max-width: 680px; max-height: 90vh; border-radius: 10px; display: flex; flex-direction: column; overflow: hidden; }
+    .m-head { background: var(--primary); color: white; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; }
+    .m-body { flex: 1; overflow-y: auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 8px; }
+    .p-row { background: white; padding: 10px 14px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--border); }
+    .q-btn { width: 38px; height: 38px; border: none; border-radius: 6px; font-weight: 700; font-size: 1.1rem; cursor: pointer; background: #e2e8f0; }
+    .q-btn.plus { background: var(--primary); color: white; }
+    .m-foot { background: white; padding: 14px 18px; border-top: 1px solid var(--border); }
+    nav.mob { display: none; position: fixed; bottom: 0; inset: auto 0 0 0; height: 64px; background: white; border-top: 1px solid #cbd5e1; grid-template-columns: repeat(5, 1fr); z-index: 150; }
+    nav.mob button { background: none; border: none; font-size: 0.72rem; color: var(--muted); font-weight: 600; cursor: pointer; }
+    nav.mob button.active { color: var(--primary); }
+    .goal-box { background: white; padding: 12px 16px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 18px; }
+    .goal-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; margin-bottom: 8px; flex-wrap: wrap; gap: 6px; }
+    .goal-track { background: #e2e8f0; height: 12px; border-radius: 10px; overflow: hidden; }
+    .goal-fill { background: linear-gradient(90deg, var(--primary), var(--accent)); height: 100%; width: 0%; transition: 0.4s; border-radius: 10px; }
+    .goal-fill.done { background: var(--success); }
+        /* Diseño Dashboard Web Profesional */
+    .web-dash { display: none; }
+    @media (min-width: 1025px) {
+      aside { display: none !important; }
+      main { margin-left: 0 !important; }
+      header { background: #1e1e1e !important; color: #fff !important; border-bottom: none !important; padding: 8px 20px !important; }
+      header button.btn-l { display: none !important; }
+      .kpis, .goal-box { display: none !important; }
+      .web-nav { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+      .web-nav button { background: transparent; color: #d1d5db; border: none; padding: 8px 12px; font-size: 0.85rem; font-weight: 600; cursor: pointer; border-radius: 4px; }
+      .web-nav button:hover, .web-nav button.active { background: #dc2626; color: #fff; }
+      .wn-drop { position: relative; display: inline-block; }
+      .wn-menu { display: none; position: absolute; top: 100%; left: 0; background: #262626; min-width: 215px; border-radius: 4px; box-shadow: 0 8px 16px rgba(0,0,0,0.35); z-index: 999; flex-direction: column; padding: 4px 0; }
+      .wn-drop:hover .wn-menu { display: flex; }
+      .wn-menu button { width: 100%; text-align: left; padding: 10px 14px; border-radius: 0; font-size: 0.82rem; border-bottom: 1px solid #333; }
+      .wn-menu button:last-child { border-bottom: none; }
+      .web-dash { display: block; margin-bottom: 20px; }
+      body.in-sec .web-dash { display: none !important; }
+      body:not(.in-sec) .sec { display: none !important; }
+      .dash-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+      .d-card { color: #fff; border-radius: 4px; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,0.1); display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; transition: transform 0.15s; }
+      .d-card:hover { transform: translateY(-2px); }
+      .d-top { padding: 16px; display: flex; justify-content: space-between; align-items: center; }
+      .d-ico { font-size: 2.6rem; opacity: 0.85; }
+      .d-num { text-align: right; }
+      .d-num strong { font-size: 1.7rem; display: block; font-weight: 400; }
+      .d-num small { font-size: 0.8rem; opacity: 0.9; }
+      .d-foot { background: rgba(0,0,0,0.15); padding: 6px 14px; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; display: flex; justify-content: space-between; }
+      .c-green { background: #16a085; } .c-blue { background: #2980b9; } .c-purple { background: #8e44ad; } .c-red { background: #e74c3c; } .c-gold { background: #f1c40f; }
+      .dash-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+      .d-panel { background: #fff; border: 1px solid #e2e8f0; border-radius: 4px; min-height: 220px; }
+      .d-phead { background: #f5b041; color: #fff; padding: 8px 14px; font-weight: 700; font-size: 0.85rem; }
+      .d-pbody { padding: 12px; max-height: 240px; overflow-y: auto; font-size: 0.82rem; }
+    }
+
+    .mv-home { display: none; }
+
+         .mob-ruta-summary { display: none; }
+
+       @media (max-width: 1024px) {
+      aside, .web-nav, .web-dash { display: none !important; }
+      main { margin-left: 0; width: 100%; padding-bottom: 130px; }
+      nav.mob { display: grid; height: 64px; box-shadow: 0 -2px 10px rgba(0,0,0,0.06); }
+      nav.mob button { font-size: 0.72rem; padding: 6px 2px; line-height: 1.2; }
+      .wrap { padding: 12px; }
+      header { padding: 12px 14px; }
+      .kpis, .goal-box { display: none !important; }
+      .cards { grid-template-columns: 1fr; }
+      #day-filters { display: none !important; }
+      .c-btns { grid-template-columns: 1fr 1fr 46px; gap: 8px; }
+      .modal { padding: 0; align-items: flex-end; }
+      .m-box { max-width: 100%; max-height: 92vh; border-radius: 16px 16px 0 0; }
+      .p-row { padding: 12px; gap: 10px; }
+
+      /* Mantener visible + Nuevo Cliente en móvil y ocultar filtros de escritorio */
+      #sec-ruta > .bar select,
+      #sec-ruta > .bar button[onclick*="f-cli-csv"],
+      #sec-ruta > .bar button[onclick*="gestionarTiposLocalWeb"] {
+        display: none !important;
+      }
+
+
+      /* Barra inferior de resumen en Ruta móvil */
+      #sec-ruta.active .mob-ruta-summary {
+        display: flex !important;
+        position: fixed;
+        bottom: 64px;
+        left: 0;
+        right: 0;
+        background: #003366;
+        color: #fff;
+        padding: 10px 14px;
+        justify-content: space-around;
+        align-items: center;
+        font-size: 0.85rem;
+        font-weight: 700;
+        z-index: 145;
+        border-top: 2px solid #00a8e8;
+        box-shadow: 0 -2px 8px rgba(0,0,0,0.2);
+      }
+      #sec-ruta.active .mob-ruta-summary span {
+        color: #7dd3fc;
+        font-weight: 400;
+        display: block;
+        font-size: 0.72rem;
+      }
+
+      /* Portada estilo MobilVendor */
+      .mv-home { display: block; background: #fff; min-height: 100vh; width: 100%; }
+      .mv-top { background: linear-gradient(180deg, #0099cc 0%, #0077a3 100%); color: #fff; padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
+      .mv-logo { background: #fff; color: #0088b8; font-weight: 900; font-size: 1.5rem; width: 46px; height: 46px; border-radius: 8px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+      .mv-sub { background: #4a4a4a; color: #fff; padding: 7px 14px; font-size: 0.85rem; font-weight: 700; display: flex; justify-content: space-between; }
+      .mv-item { display: flex; align-items: center; gap: 16px; padding: 15px 18px; border-bottom: 1px solid #e2e8f0; background: #fff; width: 100%; border-left: none; border-right: none; border-top: none; text-align: left; font-size: 1.15rem; color: #1e293b; cursor: pointer; }
+      .mv-item:active { background: #f0f9ff; }
+      .mv-ico { width: 38px; height: 38px; color: #38bdf8; flex-shrink: 0; }
+
+      /* Control de visibilidad entre Portada y Secciones */
+      body.in-sec .mv-home { display: none !important; }
+      body:not(.in-sec) main { display: none !important; }
+      body:not(.in-sec) nav.mob { display: none !important; }
+    }
+
+
+  </style>
+    <script src="https://cloudflare.com"></script>
+</head>
+
+<body>
+    <div id="mob-login-screen" style="display:none;position:fixed;inset:0;background:linear-gradient(180deg,#004a99 0%,#002244 100%);z-index:999999;flex-direction:column;align-items:center;justify-content:center;padding:24px;color:white;text-align:center;">
+    <div style="background:white;color:#004a99;font-weight:900;font-size:2.4rem;width:78px;height:78px;border-radius:18px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(0,0,0,0.3);margin-bottom:14px;">CT</div>
+    <h1 style="font-size:1.55rem;font-weight:800;letter-spacing:0.5px;margin-bottom:4px;">CT DISTRIBUCIÓN Y NEGOCIO</h1>
+    <p style="font-size:0.88rem;color:#7dd3fc;font-weight:600;margin-bottom:26px;">Ibarra - Ecuador</p>
+
+    <div style="background:rgba(255,255,255,0.1);backdrop-filter:blur(6px);padding:20px;border-radius:14px;width:100%;max-width:340px;border:1px solid rgba(255,255,255,0.2);">
+      <input type="text" id="ml-user" placeholder="Usuario del Vendedor" style="width:100%;padding:12px;border-radius:8px;border:none;margin-bottom:12px;color:#1e293b;">
+      <input type="password" id="ml-pass" placeholder="Contraseña" style="width:100%;padding:12px;border-radius:8px;border:none;margin-bottom:16px;color:#1e293b;">
+      <button type="button" onclick="iniciarSesionMovil()" style="width:100%;padding:13px;background:#00a8e8;color:white;border:none;border-radius:8px;font-weight:800;font-size:1rem;cursor:pointer;">🔐 Ingresar a Ruta</button>
+    </div>
+  </div>
+
+  <aside>
+    <div class="brand"><span>CT</span> COBERTURA TOTAL</div>
+    <div class="menu">
+      <button class="m-btn active" id="s-ruta" onclick="go('ruta','Ruta del Día')">📍 Ruta y Clientes</button>
+      <button class="m-btn" id="s-prod" onclick="go('prod','Inventario')">📦 Productos</button>
+      <button class="m-btn" id="s-ped" onclick="go('ped','Pedidos')">🧾 Pedidos (<b id="c-ped">0</b>)</button>
+      <button class="m-btn" id="s-cob" onclick="go('cob','Cobranzas')">💵 Cobros</button>
+      <button class="m-btn" id="s-guia" onclick="go('guia','Guía de Carga por Marca')">🚚 Guía por Marca</button>
+      <button class="m-btn" id="btn-edit-mode" onclick="toggleEditClientesWeb()">🔐 Editar Clientes (Web)</button>
+      <button class="m-btn" onclick="gestionarTiposLocalWeb()">🏪 Tipos de Locales (Web)</button>
+    </div>
+
+    <div style="padding:12px;"><button class="btn btn-l" style="width:100%" onclick="resetApp()">🔄 Reiniciar Datos</button></div>
+  </aside>
+    <div class="mv-home" id="mv-home">
+    <div class="mv-top">
+      <div class="mv-logo">CT</div>
+      <div>
+        <div style="font-size:1.3rem;font-weight:800;letter-spacing:0.5px;">Cobertura Total <span style="font-weight:300;">2.0</span></div>
+        <div style="font-size:0.75rem;opacity:0.9;">Gestión Comercial en Ruta</div>
+      </div>
+    </div>
+       <div class="mv-sub">
+      <span id="mv-user">1 Vendedor Ruta</span>
+      <span onclick="cerrarSesionMovil()" style="cursor:pointer;background:#dc2626;padding:2px 8px;border-radius:4px;font-size:0.75rem;">Salir 🚪</span>
+    </div>
+    <div>
+
+      <button class="mv-item" onclick="abrirRutaDelDia()">
+        <svg class="mv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3v18M5 6h11l3 2.5L16 11H5V6zm14 6H8l-3 2.5L8 17h11v-5z"/></svg>
+        <span>Ruta</span>
+      </button>
+
+      <button class="mv-item" onclick="openMobSec('ruta','Clientes')">
+        <svg class="mv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        <span>Clientes</span>
+      </button>
+      <button class="mv-item" onclick="openMobSec('prod','Productos')">
+        <svg class="mv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3zm0 9l8-4.5M12 12v9M12 12L4 7.5"/></svg>
+        <span>Productos</span>
+      </button>
+      <button class="mv-item" onclick="openMobSec('ped','Historial de Pedidos')">
+        <svg class="mv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+        <span>Historial (<b id="mv-c-ped">0</b>)</span>
+      </button>
+      <button class="mv-item" onclick="openMobSec('cob','Cobranzas')">
+        <svg class="mv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><path d="M12 8v8m-2.5-6.5c0-1 1-1.5 2.5-1.5s2.5.5 2.5 1.5-1 1.5-2.5 1.5-2.5.5-2.5 1.5 1 1.5 2.5 1.5 2.5-.5 2.5-1.5"/></svg>
+        <span>Cobros</span>
+      </button>
+      <button class="mv-item" onclick="abrirPromosMob()">
+        <svg class="mv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="10" r="6"/><path d="M9 15l-2 6 5-3 5 3-2-6"/></svg>
+        <span>Promociones</span>
+      </button>
+      <button class="mv-item" onclick="openMobSec('guia','Guía de Carga por Marca')">
+        <svg class="mv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 16v-4m4 4V9m4 7v-6M7 20h10"/></svg>
+        <span>Estadística</span>
+      </button>
+
+      <button class="mv-item" onclick="sincronizarYCierreDia()" style="background:#f0f9ff;border-top:2px solid #00a8e8;">
+        <svg class="mv-ico" viewBox="0 0 24 24" fill="none" stroke="#004a99" stroke-width="1.8"><path d="M4 12a8 8 0 0114.9-4M20 12a8 8 0 01-14.9 4M19 4v4h-4M5 20v-4h4"/></svg>
+        <div>
+          <strong style="color:#004a99;display:block;font-size:1.1rem;">Sincronizar y Cierre del Día</strong>
+          <small style="color:#64748b;font-size:0.78rem;">Enviar ruta a oficina y actualizar precios</small>
+        </div>
+      </button>
+    </div>
+  </div>
+
+  <main>
+    
+          <header>
+                  <div style="display:flex;align-items:center;gap:8px;">
+        <button class="btn btn-l" style="min-height:34px;padding:4px 10px;font-size:0.8rem;" onclick="backToMenu()">☰ Menú</button>
+        <h3 id="title">Ruta del Día</h3>
+                   <div class="web-nav">
+        <button onclick="showWebDash()">🏠 Inicio</button>
+
+         <div class="wn-drop">
+          <button>📁 Catálogos ▾</button>
+          <div class="wn-menu">
+            <button onclick="soloDiaExacto=false; currentDay='Todos'; if(document.getElementById('f-tipo')) document.getElementById('f-tipo').value='Todos'; go('ruta','Catálogo de Clientes')">👤 Clientes</button>
+            <button id="btn-edit-web-nav" onclick="toggleEditClientesWeb()">✏️ Activar Edición Clientes</button>
+            <button onclick="gestionarTiposLocalWeb()">🏪 Tipos de Locales</button>
+            <button onclick="go('prod','Productos y Precios')">📦 Productos y Precios</button>
+            <button onclick="go('inv','Control de Inventario')">📊 Inventario y Stock</button>
+            <button onclick="gestionarVendedoresRutasWeb()">🚚 Vendedores y Rutas</button>
+          </div>
+        </div>
+
+        <div class="wn-drop">
+          <button>🛒 Ventas ▾</button>
+          <div class="wn-menu">
+            <button onclick="abrirDocFiltro('ORDEN','Órdenes de Venta')">📋 Órdenes de Venta</button>
+            <button onclick="abrirDocFiltro('FACTURA','Facturas Electrónicas')">🧾 Facturas (SRI)</button>
+            <button onclick="abrirDocFiltro('TODOS','Historial General')">📚 Todos los Documentos</button>
+            <button onclick="abrirReporteVentas()">📊 Reporte de Ventas</button>
+          </div>
+        </div>
+
+        <button onclick="go('cob','Cobranzas y Cartera')">💵 Cobranzas</button>
+        <button onclick="go('guia','Guía de Carga por Marca')">🚚 Logística / Guías</button>
+
+       <div class="wn-drop">
+          <button>⚙️ Configuración ▾</button>
+          <div class="wn-menu">
+            <button onclick="gestionarUsuariosMovilWeb()">🔑 Usuarios y Claves (Móvil)</button>
+            <button onclick="configSriWeb()">🇪🇨 Facturación SRI en Línea</button>
+            <button onclick="configPromoWeb()">🎁 Descuentos y Bonos</button>
+            <button onclick="setGoal()">🎯 Meta Mensual</button>
+            <button onclick="exportBackup()">💾 Exportar Respaldo</button>
+            <button onclick="document.getElementById('imp-bak').click()">📂 Restaurar Respaldo</button>
+          </div>
+        </div>
+        </div>
+      </div>
+
+
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button class="btn btn-l" style="min-height:34px;padding:4px 8px;font-size:0.75rem;" onclick="exportBackup()" title="Guardar Respaldo">💾</button>
+        <button class="btn btn-l" style="min-height:34px;padding:4px 8px;font-size:0.75rem;" onclick="document.getElementById('imp-bak').click()" title="Restaurar Respaldo">📂</button>
+        <input type="file" id="imp-bak" accept=".json" style="display:none" onchange="importBackup(this)">
+        <span class="pill" id="net">● EN LÍNEA</span>
+      </div>
+    </header>
+
+ 
+      <div class="web-dash" id="web-dash">
+        <div style="font-size:1.25rem;color:#334155;margin-bottom:12px;">Administrator <b>COBERTURA TOTAL</b></div>
+        <div class="dash-grid">
+          <div class="d-card c-green" onclick="go('ped','Pedidos')">
+            <div class="d-top"><span class="d-ico">🛒</span><div class="d-num"><strong id="wd-hoy">$0.00</strong><small id="wd-hoy-c">0 Ventas Hoy</small></div></div>
+            <div class="d-foot"><span>VISUALIZAR MÁS</span><span>➔</span></div>
+          </div>
+          <div class="d-card c-blue" onclick="go('ped','Pedidos')">
+            <div class="d-top"><span class="d-ico">📋</span><div class="d-num"><strong id="wd-mes">$0.00</strong><small id="wd-mes-c">0 Órdenes Mes</small></div></div>
+            <div class="d-foot"><span>VISUALIZAR MÁS</span><span>➔</span></div>
+          </div>
+          <div class="d-card c-purple" onclick="go('ruta','Ruta y Clientes')">
+            <div class="d-top"><span class="d-ico">⇄</span><div class="d-num"><strong id="wd-vis">0/0</strong><small>Clientes Visitados</small></div></div>
+            <div class="d-foot"><span>VISUALIZAR MÁS</span><span>➔</span></div>
+          </div>
+          <div class="d-card c-red" onclick="go('ruta','Cartera por Cobrar')">
+            <div class="d-top"><span class="d-ico">↩</span><div class="d-num"><strong id="wd-due">$0.00</strong><small>Por Cobrar</small></div></div>
+            <div class="d-foot"><span>VISUALIZAR MÁS</span><span>➔</span></div>
+          </div>
+          <div class="d-card c-red" onclick="abrirDocFiltro('ORDEN','Notas de Venta')">
+            <div class="d-top"><span class="d-ico">📝</span><div class="d-num"><strong id="wd-ns">0</strong><small>Notas de Venta</small></div></div>
+            <div class="d-foot"><span>VISUALIZAR MÁS</span><span>➔</span></div>
+          </div>
+        <div class="d-card c-green" onclick="go('guia','Guía de Carga')">
+            <div class="d-top"><span class="d-ico">🚚</span><div class="d-num"><strong id="wd-stk">0</strong><small>Productos en Stock</small></div></div>
+            <div class="d-foot"><span>VISUALIZAR MÁS</span><span>➔</span></div>
+          </div>
+          <div class="d-card c-gold" onclick="go('cob','Cobranzas')">
+            <div class="d-top"><span class="d-ico">$</span><div class="d-num"><strong id="wd-cob">$0.00</strong><small id="wd-cob-c">0 Pagos Cobrados</small></div></div>
+            <div class="d-foot"><span>VISUALIZAR MÁS</span><span>➔</span></div>
+          </div>
+        </div>
+        <div class="dash-panels">
+          <div class="d-panel">
+            <div class="d-phead">📊 Ventas de hoy</div>
+            <div class="d-pbody" id="wd-list-hoy">Sin ventas registradas hoy.</div>
+          </div>
+          <div class="d-panel">
+            <div class="d-phead">🕒 Actividades recientes</div>
+            <div class="d-pbody" id="wd-list-act">Sin actividades recientes.</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="sec-ruta" class="sec active">
+        <div class="bar">
+          <input type="text" id="q-cli" placeholder="Buscar cliente por nombre, RUC o sector..." onkeyup="drawClients()">
+          <select id="f-tipo" onchange="drawClients()" style="padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-weight:600;"></select>
+          <button class="btn btn-p" onclick="toggleBox('f-cli')">+ Nuevo Cliente</button>
+          <button class="btn btn-s" onclick="toggleBox('f-cli-csv')">📂 Excel Clientes</button>
+        </div>
+
+
+        <div class="box" id="f-cli" style="display:none">
+          <strong>🏪 Crear Cliente Nuevo</strong>
+          <div class="grid-in">
+            <input type="text" id="c-nom" placeholder="Nombre del Negocio *">
+            <input type="text" id="c-ruc" placeholder="RUC o Cédula">
+            <select id="c-dia">
+              <option value="Todos">Día: Todos</option>
+              <option value="Lunes">Lunes</option>
+              <option value="Martes">Martes</option>
+              <option value="Miércoles">Miércoles</option>
+              <option value="Jueves">Jueves</option>
+              <option value="Viernes">Viernes</option>
+              <option value="Sábado">Sábado</option>
+            </select>
+            <select id="c-lista">
+              <option value="Minorista">Tarifa: Minorista</option>
+              <option value="Mayorista">Tarifa: Mayorista</option>
+            </select>
+            <select id="c-tipo"></select>
+            <input type="text" id="c-con" placeholder="Nombre Contacto">
+            <input type="tel" id="c-tel" placeholder="WhatsApp (59399...)">
+            <input type="text" id="c-dir" placeholder="Dirección / Sector *">
+            <input type="number" id="c-due" step="0.01" placeholder="Deuda inicial ($0)">
+            <input type="text" id="c-gps" placeholder="GPS (Automático)" readonly style="background:#f8fafc">
+            <button type="button" class="btn btn-p" onclick="getGPS(this)">📍 Capturar GPS</button>
+          </div>
+
+          <div style="margin-top:10px;display:flex;gap:8px;">
+            <button class="btn btn-s" onclick="addClient()">Guardar Cliente</button>
+            <button class="btn btn-l" onclick="toggleBox('f-cli')">Cancelar</button>
+          </div>
+        </div>
+
+        <div class="box" id="f-cli-csv" style="display:none">
+          <strong>📂 Importar Clientes desde CSV</strong>
+          <p style="font-size:0.8rem;color:var(--muted);margin:4px 0 8px;">Columnas: Nombre, Contacto, WhatsApp, Direccion, Deuda, RUC, Dia</p>
+          <input type="file" id="file-cli" accept=".csv">
+          <button class="btn btn-s" onclick="impClients()">Subir</button>
+          <button class="btn btn-l" onclick="tplClients()">Plantilla</button>
+        </div>
+
+        <div class="bar" id="day-filters" style="gap:5px;margin-bottom:12px;">
+          <button class="btn btn-p" onclick="setDay('Todos', this)">Todos</button>
+          <button class="btn btn-l" onclick="setDay('Lunes', this)">Lun</button>
+          <button class="btn btn-l" onclick="setDay('Martes', this)">Mar</button>
+          <button class="btn btn-l" onclick="setDay('Miércoles', this)">Mié</button>
+          <button class="btn btn-l" onclick="setDay('Jueves', this)">Jue</button>
+          <button class="btn btn-l" onclick="setDay('Viernes', this)">Vie</button>
+          <button class="btn btn-l" onclick="setDay('Sábado', this)">Sáb</button>
+        </div>
+
+        <div class="cards" id="list-cli"></div>
+      </div>
+      <div id="sec-prod" class="sec">
+        <div class="box">
+          <strong>➕ Agregar Producto</strong>
+          <div class="grid-in">
+            <input type="text" id="p-sku" placeholder="SKU (PROD-06) *">
+            <input type="text" id="p-nom" placeholder="Nombre Producto *">
+            <input type="number" id="p-pre" step="0.01" placeholder="Precio Minorista ($) *">
+            <input type="number" id="p-may" step="0.01" placeholder="Precio Mayorista ($)">
+            <input type="number" id="p-stk" placeholder="Stock *">
+            <select id="p-iva"><option value="true">IVA 15%</option><option value="false">IVA 0%</option></select>
+          </div>
+          <button class="btn btn-p" style="margin-top:10px" onclick="addProd()">Guardar Producto</button>
+        </div>
+
+        <div class="box">
+          <strong>📂 Importar Inventario CSV</strong>
+          <p style="font-size:0.8rem;color:var(--muted);margin:4px 0 8px;">Columnas: SKU, Nombre, Precio, Stock, IVA (SI/NO)</p>
+          <input type="file" id="file-prod" accept=".csv">
+          <button class="btn btn-s" onclick="impProds()">Subir</button>
+          <button class="btn btn-l" onclick="tplProds()">Plantilla</button>
+        </div>
+
+<div class="bar">
+  <input type="text" id="q-prod" placeholder="Buscar producto..." onkeyup="drawProds()">
+  <button class="btn btn-p" onclick="configPromoWeb()">🎁 Configurar Descuentos / Bonos</button>
+
+</div>
+
+        <div class="cards" id="list-prod"></div>
+      </div>
+
+       <div id="sec-ped" class="sec">
+        <div class="bar"><button class="btn btn-s" onclick="expOrders()">📥 Descargar Excel (CSV)</button></div>
+        <div class="cards" id="list-ped"></div>
+      </div>
+
+      <div id="sec-guia" class="sec">
+        <div class="bar">
+         <select id="guia-filtro" onchange="toggleFechaGuia()" style="padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-weight:600;">
+            <option value="hoy">📅 Pedidos de HOY</option>
+            <option value="fecha">📆 Elegir Fecha...</option>
+            <option value="todos">📚 Todos los Pedidos</option>
+          </select>
+          <input type="date" id="guia-fecha" onchange="renderGuiaTab()" style="display:none;padding:9px;border:1px solid #cbd5e1;border-radius:8px;font-weight:600;">
+
+          <input type="text" id="guia-chofer" placeholder="Usuario / Chofer" value="TAPIA CHOFER02" oninput="renderGuiaTab()" style="min-width:170px;">
+          <input type="text" id="guia-placa" placeholder="Placa" value="PPA7816" oninput="renderGuiaTab()" style="max-width:140px;">
+          <button class="btn btn-d" onclick="imprimirGuiaTab()">📄 PDF / Imprimir Guía</button>
+          <button class="btn btn-s" onclick="descargarGuiaExcel()">📊 Excel (CSV)</button>
+        </div>
+        <div id="guia-view" style="overflow-x:auto;-webkit-overflow-scrolling:touch;"></div>
+      </div>
+
+      <div id="sec-cob" class="sec">
+        <div class="cards" id="list-cob"></div>
+      </div>
+            <div id="sec-noventas" class="sec">
+        <div class="bar">
+          <input type="text" id="q-nv" placeholder="Buscar por cliente o motivo..." onkeyup="drawNoVentas()">
+          <button class="btn btn-s" onclick="expNoVentas()">📥 Descargar Excel (CSV)</button>
+        </div>
+        <div class="cards" id="list-nv"></div>
+      </div>
+
+           <div id="sec-repventas" class="sec">
+        <div class="bar">
+          <input type="date" id="rv-desde" onchange="drawReporteVentas()" style="padding:9px;border:1px solid #cbd5e1;border-radius:8px;font-weight:600;">
+          <input type="date" id="rv-hasta" onchange="drawReporteVentas()" style="padding:9px;border:1px solid #cbd5e1;border-radius:8px;font-weight:600;">
+          <select id="rv-tipo" onchange="drawReporteVentas()" style="padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-weight:600;">
+            <option value="TODOS">Todos (Órdenes y Facturas)</option>
+            <option value="FACTURA">Solo Facturas (SRI)</option>
+            <option value="ORDEN">Solo Órdenes de Venta</option>
+          </select>
+          <button class="btn btn-s" onclick="expReporteVentas()">📥 Exportar Excel</button>
+          <button class="btn btn-d" onclick="descargarReporteVentasPDF()">📄 Descargar PDF</button>
+        </div>
+        <div id="rv-resumen" class="kpis" style="grid-template-columns:repeat(4,1fr);margin-bottom:14px;"></div>
+        <div class="box" id="rv-tabla" style="overflow-x:auto;"></div>
+      </div>
+
+    </div>
+  </main>
+
+  <div class="modal" id="mod-ord">
+    <div class="m-box">
+
+
+  <div class="modal" id="mod-ord">
+      <div class="modal" id="mod-edit-cli">
+    <div class="m-box" style="max-width:520px;">
+      <div class="m-head">
+        <div><small>ADMINISTRACIÓN WEB</small><br><strong>✏️ Editar Cliente</strong></div>
+        <button class="btn btn-l" onclick="closeEditCli()">✕ Cerrar</button>
+      </div>
+      <div class="m-body">
+        <input type="hidden" id="ec-id">
+        <div class="grid-in">
+          <input type="text" id="ec-nom" placeholder="Nombre del Negocio *">
+          <input type="text" id="ec-ruc" placeholder="RUC o Cédula">
+          <select id="ec-dia">
+            <option value="Todos">Día: Todos</option>
+            <option value="Lunes">Lunes</option>
+            <option value="Martes">Martes</option>
+            <option value="Miércoles">Miércoles</option>
+            <option value="Jueves">Jueves</option>
+            <option value="Viernes">Viernes</option>
+            <option value="Sábado">Sábado</option>
+          </select>
+          <select id="ec-lista">
+            <option value="Minorista">Tarifa: Minorista</option>
+            <option value="Mayorista">Tarifa: Mayorista</option>
+          </select>
+          <input type="text" id="ec-con" placeholder="Nombre Contacto">
+          <input type="tel" id="ec-tel" placeholder="WhatsApp (59399...)">
+          <input type="text" id="ec-dir" placeholder="Dirección / Sector *">
+          <input type="number" id="ec-due" step="0.01" placeholder="Saldo / Deuda ($)">
+          <input type="text" id="ec-gps" placeholder="Coordenadas GPS (Lat, Lng)">
+        </div>
+      </div>
+      <div class="m-foot" style="display:flex;gap:8px;">
+        <button class="btn btn-s" style="flex:1" onclick="saveEditCli()">💾 Guardar Cambios</button>
+        <button class="btn btn-d" onclick="deleteCliWeb()">🗑️ Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+    <div class="m-box">
+      <div class="m-head">
+        <div><small>PEDIDO PARA:</small><br><strong id="o-cli">Cliente</strong></div>
+        <button class="btn btn-l" onclick="closeMod()">✕ Cerrar</button>
+      </div>
+      <div id="hist-box" style="padding:10px 18px;background:#e0f2fe;border-bottom:1px solid #bae6fd;display:none;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+  <div style="font-size:0.8rem;color:#0369a1;">
+    <strong>📊 Historial:</strong> <span id="hist-summary">Sin pedidos previos</span>
+  </div>
+  <div style="display:flex;gap:6px;">
+    <button type="button" class="btn btn-l" style="padding:5px 10px;font-size:0.75rem;background:white" onclick="verHistorialCli()">📜 Ver Anteriores</button>
+    <button type="button" class="btn btn-p" style="padding:5px 10px;font-size:0.75rem" onclick="sugerirPedido()">✨ Pedido Sugerido</button>
+  </div>
+</div>
+
+      <div style="padding:10px 18px;background:white;"><input type="text" id="q-omod" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px" placeholder="Buscar producto..." onkeyup="drawModProds()"></div>
+      <div class="m-body" id="o-list"></div>
+      <div class="m-foot">
+        <div style="display:flex;justify-content:space-between;font-size:0.85rem;color:var(--muted)">
+          <span>Subtotal: <b id="o-sub">$0.00</b></span>
+          <span>IVA 15%: <b id="o-iva">$0.00</b></span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:1.2rem;font-weight:800;margin:6px 0 10px">
+          <span>TOTAL:</span><span id="o-tot" style="color:var(--primary)">$0.00</span>
+        </div>
+        <button type="button" id="btn-save-ord" class="btn btn-s" style="width:100%;padding:14px;font-size:1rem;" ontouchend="event.preventDefault(); saveOrder();" onclick="saveOrder()">✅ Confirmar Pedido</button>
+      </div>
+    </div>
+  </div>
+
+
+  <nav class="mob">
+    <button class="active" id="m-ruta" onclick="abrirRutaDelDia()">📍<br>Ruta</button>
+    <button id="m-prod" onclick="go('prod','Inventario')">📦<br>Productos</button>
+    <button id="m-ped" onclick="go('ped','Pedidos')">🧾<br>Pedidos (<b id="mc-ped">0</b>)</button>
+    <button id="m-cob" onclick="go('cob','Cobranzas')">💵<br>Cobros</button>
+    <button id="m-guia" onclick="go('guia','Guía por Marca')">🚚<br>Guía</button>
+
+  </nav>
+  <script>
+    let clients = JSON.parse(localStorage.getItem('mv_c')) || [
+      { id: "CLI-01", nom: "Minimarket El Vecino", ruc: "1002345678001", dia: "Jueves", con: "Carlos Pérez", tel: "593991234567", dir: "Av. Mariano Acosta, Ibarra", due: 45.50, gps: "0.3517, -78.1223", vis: false },
+      { id: "CLI-02", nom: "Tienda La Esquina", ruc: "1009876543001", dia: "Viernes", con: "María Gómez", tel: "593987654321", dir: "Calle Sucre 4-20, Ibarra", due: 0, gps: "", vis: false }
+    ];
+    let prods = JSON.parse(localStorage.getItem('mv_p')) || [
+      { sku: "PROD-01", nom: "Aceite Vegetal 1L", pre: 2.40, stk: 50, iva: true },
+      { sku: "PROD-02", nom: "Arroz Flor 5kg", pre: 5.80, stk: 30, iva: false },
+      { sku: "PROD-03", nom: "Detergente 1kg", pre: 3.10, stk: 40, iva: true }
+    ];
+    let orders = JSON.parse(localStorage.getItem('mv_o')) || [];
+    let pays = JSON.parse(localStorage.getItem('mv_y')) || [];
+    var soloDiaExacto = false;
+    let curCli = null, cart = {}, currentDay = 'Todos'
+
+    function getGPS(btn) {
+      if (!navigator.geolocation) return alert("Tu dispositivo no soporta GPS.");
+      btn.innerText = "⏳ Buscando...";
+      navigator.geolocation.getCurrentPosition(pos => {
+        document.getElementById('c-gps').value = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
+        btn.innerText = "✅ GPS Listo";
+      }, () => {
+        alert("No se pudo obtener el GPS. Activa la ubicación en tu dispositivo.");
+        btn.innerText = "📍 Capturar GPS";
+      }, { enableHighAccuracy: true });
+    }
+
+      function setDay(day, btn) {
+      currentDay = day;
+      soloDiaExacto = (day !== 'Todos');
+      document.querySelectorAll('#day-filters button').forEach(b => b.className = 'btn btn-l');
+      if (btn) btn.className = 'btn btn-p';
+      const tit = document.getElementById('title');
+      if (tit) tit.innerText = day === 'Todos' ? 'Todos los Clientes' : `Ruta: ${day}`;
+      drawClients();
+    }
+
+
+      function sync() {
+      try {
+        localStorage.setItem('mv_c', JSON.stringify(clients));
+        localStorage.setItem('mv_p', JSON.stringify(prods));
+        localStorage.setItem('mv_o', JSON.stringify(orders));
+        localStorage.setItem('mv_y', JSON.stringify(pays));
+        localStorage.setItem('mv_ns', JSON.stringify(noSales));
+      } catch (e) {
+        console.warn("Almacenamiento local limitado en móvil:", e);
+      }
+      kpis();
+    }
+
+       function go(id, t) {
+      document.body.classList.add('in-sec');
+      document.querySelectorAll('.sec').forEach(e => e.classList.remove('active'));
+      document.querySelectorAll('.m-btn, nav.mob button').forEach(e => e.classList.remove('active'));
+      const sec = document.getElementById('sec-' + id);
+      if (sec) sec.classList.add('active');
+      const sBtn = document.getElementById('s-' + id);
+      if (sBtn) sBtn.classList.add('active');
+      const mBtn = document.getElementById('m-' + id);
+      if (mBtn) mBtn.classList.add('active');
+      document.getElementById('title').innerText = t;
+      if (id === 'ruta') drawClients();
+      if (id === 'prod') drawProds();
+      if (id === 'ped') drawOrders();
+      if (id === 'cob') drawPays();
+      if (id === 'guia') renderGuiaTab();
+      if (id === 'noventas' && typeof drawNoVentas === 'function') drawNoVentas();
+      if (id === 'repventas' && typeof drawReporteVentas === 'function') drawReporteVentas();
+    }
+
+
+    function showWebDash() {
+      document.body.classList.remove('in-sec');
+      document.querySelectorAll('.sec').forEach(e => e.classList.remove('active'));
+      document.getElementById('title').innerText = 'Panel Principal';
+    }
+
+        function openMobSec(id, t) {
+      document.body.classList.add('in-sec');
+      go(id, t);
+    }
+
+    function backToMenu() {
+      document.body.classList.remove('in-sec');
+    }
+
+    function cambiarVendedor() {
+      const actual = localStorage.getItem('mv_vendedor') || '1 Vendedor Ruta';
+      const nuevo = prompt("Nombre / Código del Vendedor:", actual);
+      if (nuevo && nuevo.trim()) {
+        localStorage.setItem('mv_vendedor', nuevo.trim());
+        document.getElementById('mv-user').innerText = nuevo.trim() + ' ✏️';
+      }
+    }
+
+
+    function toggleBox(id) {
+      const el = document.getElementById(id);
+      el.style.display = el.style.display === 'none' ? 'block' : 'none';
+    }
+
+let salesGoal = parseFloat(localStorage.getItem('mv_goal')) || 1000;
+
+function setGoal() {
+  const val = parseFloat(prompt("Ingresa tu meta de ventas para este mes ($):", salesGoal));
+  if (!isNaN(val) && val > 0) {
+    salesGoal = val;
+    localStorage.setItem('mv_goal', salesGoal);
+    kpis();
+  }
+}
+
+       function kpis() {
+      const d = new Date(), day = d.toISOString().slice(0, 10), mon = d.toISOString().slice(0, 7);
+      let sDay = 0, sMon = 0;
+      orders.forEach(o => {
+        if ((o.iso || day).startsWith(day)) sDay += o.tot;
+        if ((o.iso || day).startsWith(mon)) sMon += o.tot;
+      });
+
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
+      setTxt('k-vis', `${clients.filter(c => c.vis).length}/${clients.length}`);
+      setTxt('k-day', `$${sDay.toFixed(2)}`);
+      setTxt('k-mon', `$${sMon.toFixed(2)}`);
+      setTxt('k-cob', `$${pays.reduce((a, b) => a + b.mon, 0).toFixed(2)}`);
+      setTxt('k-due', `$${clients.reduce((a, b) => a + b.due, 0).toFixed(2)}`);
+      setTxt('c-ped', orders.length);
+      setTxt('mc-ped', orders.length);
+
+      const pct = Math.min(100, (sMon / salesGoal) * 100);
+      const faltan = Math.max(0, salesGoal - sMon);
+      setTxt('g-target', `$${salesGoal.toFixed(2)}`);
+      setTxt('g-pct', `${pct.toFixed(1)}%`);
+      setTxt('g-rem', faltan > 0 ? `Faltan: $${faltan.toFixed(2)}` : "¡Meta cumplida! 🏆");
+      const bar = document.getElementById('g-bar');
+      if (bar) {
+        bar.style.width = `${pct}%`;
+        bar.className = pct >= 100 ? 'goal-fill done' : 'goal-fill';
+      }
+
+      setTxt('mv-c-ped', orders.length);
+      setTxt('mv-user', (localStorage.getItem('mv_vendedor') || '1 Vendedor Ruta') + ' ✏️');
+
+      const wdHoy = document.getElementById('wd-hoy');
+      if (wdHoy) {
+        const ordsHoy = orders.filter(o => (o.iso ? getFechaLocalEC(new Date(o.iso)) : day) === day);
+        wdHoy.innerText = `$${sDay.toFixed(2)}`;
+        setTxt('wd-hoy-c', `${ordsHoy.length} Facturas Hoy`);
+        setTxt('wd-mes', `$${sMon.toFixed(2)}`);
+        setTxt('wd-mes-c', `${orders.length} Órdenes Total`);
+        setTxt('wd-vis', `${clients.filter(c => c.vis).length}/${clients.length}`);
+        setTxt('wd-due', `$${clients.reduce((a, b) => a + b.due, 0).toFixed(2)}`);
+        const notasVenta = orders.filter(o => o.tipoDoc !== 'FACTURA' && !(o.id || '').startsWith('FAC-'));
+        const totNotas = notasVenta.reduce((a, b) => a + Number(b.tot || 0), 0);
+        setTxt('wd-ns-c', `${notasVenta.length} Notas de Venta`);
+
+        setTxt('wd-ns', noSales.length);
+        setTxt('wd-stk', prods.reduce((a, b) => a + (b.stk || 0), 0));
+        setTxt('wd-cob', `$${pays.reduce((a, b) => a + b.mon, 0).toFixed(2)}`);
+        setTxt('wd-cob-c', `${pays.length} Pagos`);
+
+        const listHoy = document.getElementById('wd-list-hoy');
+        if (listHoy) {
+          listHoy.innerHTML = ordsHoy.length
+            ? ordsHoy.map(o => `<div style="padding:6px 0;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;"><span><b>${o.id}</b> · ${o.cli}</span><b style="color:#16a085;">$${o.tot.toFixed(2)}</b></div>`).join('')
+            : '<span style="color:#94a3b8;">No hay ventas registradas hoy.</span>';
+        }
+
+        const listAct = document.getElementById('wd-list-act');
+        if (listAct) {
+          const acts = [
+            ...orders.slice(0, 4).map(o => `🛒 Pedido <b>${o.id}</b> - ${o.cli} ($${o.tot.toFixed(2)})`),
+            ...pays.slice(0, 3).map(p => `💵 Cobro <b>${p.id}</b> - ${p.cli} (+$${p.mon.toFixed(2)})`),
+            ...noSales.slice(0, 3).map(n => `🚫 No Venta - ${n.cli} (${n.motivo})`)
+          ];
+          listAct.innerHTML = acts.length
+            ? acts.map(a => `<div style="padding:6px 0;border-bottom:1px solid #f1f5f9;">${a}</div>`).join('')
+            : '<span style="color:#94a3b8;">Sin actividades recientes.</span>';
+        }
+      }
+    }   
+       let editClientsWebMode = false;
+
+       function toggleEditClientesWeb() {
+      const esMovil = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+      if (esMovil || window.innerWidth <= 850) {
+        return alert("⛔ La edición de clientes está disponible únicamente desde la computadora.");
+      }
+
+      editClientsWebMode = !editClientsWebMode;
+      const btnNav = document.getElementById('btn-edit-web-nav');
+      const btnSide = document.getElementById('btn-edit-mode');
+
+      if (editClientsWebMode) {
+        if (btnNav) { btnNav.style.background = '#16a34a'; btnNav.style.color = '#fff'; btnNav.innerText = '✅ Edición Clientes: ACTIVA'; }
+        if (btnSide) { btnSide.style.background = '#16a34a'; btnSide.style.color = '#fff'; btnSide.innerText = '✅ Edición Web: ACTIVA'; }
+        go('ruta', 'Clientes (Modo Edición)');
+      } else {
+        if (btnNav) { btnNav.style.background = 'transparent'; btnNav.style.color = '#d1d5db'; btnNav.innerText = '✏️ Activar Edición Clientes'; }
+        if (btnSide) { btnSide.style.background = 'transparent'; btnSide.style.color = '#cbd5e1'; btnSide.innerText = '✏️ Editar Clientes (Web)'; }
+        drawClients();
+      }
+    }
+
+    function drawClients() {
+      const q = document.getElementById('q-cli').value.toLowerCase();
+      const box = document.getElementById('list-cli');
+      box.innerHTML = '';
+
+      clients.filter(c => (currentDay === 'Todos' || (c.dia || 'Todos') === currentDay) && (c.nom.toLowerCase().includes(q) || c.dir.toLowerCase().includes(q) || (c.ruc || '').includes(q))).forEach(c => {
+        const dueH = c.due > 0 ? `<div class="debt"><span>⚠️ Debe: $${c.due.toFixed(2)}</span><button class="btn btn-d" style="padding:4px 8px;font-size:0.75rem" onclick="pay('${c.id}')">💵 Cobrar</button></div>` : '';
+        const loc = c.gps || c.dir;
+        const novH = c.lastMotivo ? `<div style="background:#fef3c7;color:#92400e;padding:5px 8px;border-radius:6px;font-size:0.78rem;font-weight:600;margin-top:6px;">🕒 ${c.lastVisitTime || ''} · ${c.lastMotivo} (${c.lastVisitGps || ''})</div>` : '';
+        const editBtn = editClientsWebMode
+          ? `<button type="button" class="btn btn-s" style="width:100%;margin-top:8px;padding:8px;font-size:0.85rem;" onclick="openEditCli('${c.id}')">✏️ Editar Datos del Cliente</button>`
+          : '';
+
+        box.innerHTML += `<div class="card ${c.vis ? 'vis' : ''}"><div><div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--muted);margin-bottom:4px"><b>${c.id} · ${c.dia || 'Todos'} · ${c.lista || 'Minorista'}</b><span>${c.vis ? '✓ Visitado' : 'Pendiente'}</span></div><h4>${c.nom}</h4><p style="font-size:0.82rem;color:var(--muted);margin-top:4px">🪪 RUC: ${c.ruc || 'S/N'}<br>👤 ${c.con} · 📞 ${c.tel}<br>📍 ${c.dir} ${c.gps ? '(GPS ✓)' : ''}</p>${dueH}${novH}${editBtn}</div><div class="c-btns"><button class="btn btn-p" onclick="openOrd('${c.id}')">🛒 Pedido</button><button class="btn btn-l" onclick="noSale('${c.id}')">🚫 No Venta</button><button class="btn btn-l" onclick="openMap('${loc}')" title="Ver en mapa">🗺️</button></div></div>`;
+      });
+      kpis();
+    }
+
+    function openEditCli(id) {
+      const c = clients.find(x => x.id === id);
+      if (!c) return alert("Cliente no encontrado.");
+
+      const viejo = document.getElementById('edit-cli-overlay');
+      if (viejo) viejo.remove();
+
+      const dias = ['Todos', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+      const optsDia = dias.map(d => `<option value="${d}" ${(c.dia || 'Todos') === d ? 'selected' : ''}>${d}</option>`).join('');
+
+      const div = document.createElement('div');
+      div.id = 'edit-cli-overlay';
+      div.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:9999;display:flex;align-items:center;justify-content:center;padding:15px;';
+      div.innerHTML = `
+        <div style="background:#fff;width:100%;max-width:480px;border-radius:12px;overflow:hidden;box-shadow:0 10px 25px rgba(0,0,0,0.3);">
+          <div style="background:#004a99;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;">
+            <strong>✏️ Editar Cliente (${c.id})</strong>
+            <button onclick="document.getElementById('edit-cli-overlay').remove()" style="background:#e2e8f0;color:#1e293b;border:none;padding:6px 12px;border-radius:6px;font-weight:bold;cursor:pointer;">✕</button>
+          </div>
+          <div style="padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:10px;max-height:70vh;overflow-y:auto;">
+            <div style="grid-column:1/-1;"><label style="font-size:12px;font-weight:bold;color:#64748b;">Nombre del Negocio *</label><input id="ec-nom" type="text" value="${c.nom || ''}" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;"></div>
+            <div><label style="font-size:12px;font-weight:bold;color:#64748b;">RUC / Cédula</label><input id="ec-ruc" type="text" value="${c.ruc || ''}" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;"></div>
+            <div><label style="font-size:12px;font-weight:bold;color:#64748b;">Día de Ruta</label><select id="ec-dia" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;">${optsDia}</select></div>
+            <div><label style="font-size:12px;font-weight:bold;color:#64748b;">Lista de Precios</label><select id="ec-lista" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;"><option value="Minorista" ${(c.lista || 'Minorista') === 'Minorista' ? 'selected' : ''}>Minorista</option><option value="Mayorista" ${c.lista === 'Mayorista' ? 'selected' : ''}>Mayorista</option></select></div>
+            <div><label style="font-size:12px;font-weight:bold;color:#64748b;">WhatsApp</label><input id="ec-tel" type="text" value="${c.tel || ''}" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;"></div>
+            <div style="grid-column:1/-1;"><label style="font-size:12px;font-weight:bold;color:#64748b;">Contacto</label><input id="ec-con" type="text" value="${c.con || ''}" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;"></div>
+            <div style="grid-column:1/-1;"><label style="font-size:12px;font-weight:bold;color:#64748b;">Dirección / Sector *</label><input id="ec-dir" type="text" value="${c.dir || ''}" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;"></div>
+            <div><label style="font-size:12px;font-weight:bold;color:#64748b;">Saldo / Deuda ($)</label><input id="ec-due" type="number" step="0.01" value="${c.due || 0}" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;"></div>
+            <div><label style="font-size:12px;font-weight:bold;color:#64748b;">GPS</label><input id="ec-gps" type="text" value="${c.gps || ''}" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;"></div>
+          </div>
+          <div style="padding:14px 16px;background:#f8fafc;border-top:1px solid #e2e8f0;display:flex;gap:8px;">
+            <button onclick="saveEditCli('${c.id}')" style="flex:1;padding:10px;background:#16a34a;color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">💾 Guardar Cambios</button>
+            <button onclick="deleteCliWeb('${c.id}')" style="padding:10px 14px;background:#dc2626;color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">🗑️ Eliminar</button>
+          </div>
+        </div>`;
+      document.body.appendChild(div);
+    }
+
+     function saveEditCli(id) {
+      const c = clients.find(x => x.id === id);
+      const box = document.getElementById('edit-cli-overlay');
+      if (!c || !box) return;
+
+      const nom = box.querySelector('#ec-nom').value.trim();
+      const dir = box.querySelector('#ec-dir').value.trim();
+      if (!nom || !dir) return alert("El nombre del negocio y la dirección son obligatorios.");
+
+      c.nom = nom;
+      c.ruc = box.querySelector('#ec-ruc').value.trim() || "9999999999999";
+      c.dia = box.querySelector('#ec-dia').value;
+      c.lista = box.querySelector('#ec-lista').value;
+      c.con = box.querySelector('#ec-con').value.trim() || "Propietario";
+      c.tel = box.querySelector('#ec-tel').value.trim() || "593990000000";
+      c.dir = dir;
+      c.due = parseFloat(box.querySelector('#ec-due').value) || 0;
+      c.gps = box.querySelector('#ec-gps').value.trim();
+
+      sync();
+      box.remove();
+      drawClients();
+      alert("✅ Datos del cliente actualizados.");
+    }
+
+
+    function deleteCliWeb(id) {
+      const c = clients.find(x => x.id === id);
+      if (!c) return;
+      if (confirm(`⚠️ ¿Eliminar permanentemente al cliente "${c.nom}"?`)) {
+        clients = clients.filter(x => x.id !== id);
+        sync();
+        document.getElementById('edit-cli-overlay').remove();
+        drawClients();
+        alert("🗑️ Cliente eliminado.");
+      }
+    }
+
+
+
+        function openMap(loc) {
+      const dominio = 'https://google.com';
+      const ruta = '/maps/search/?api=1&query=';
+      window.open(dominio + ruta + encodeURIComponent(loc), '_blank');
+    }
+
+
+      let noSales = JSON.parse(localStorage.getItem('mv_ns')) || [];
+
+    function noSale(id) {
+      const c = clients.find(x => x.id === id);
+      if (!c) return;
+      const opt = prompt(
+        `Motivo de No Venta en ${c.nom} (escribe el número):\n` +
+        `1. Local cerrado\n` +
+        `2. Tiene stock suficiente\n` +
+        `3. No se encuentra el dueño / encargado\n` +
+        `4. Sin presupuesto / liquidez hoy\n` +
+        `5. Otro motivo`,
+        "1"
+      );
+      if (!opt) return;
+      const motivos = {
+        "1": "Local cerrado",
+        "2": "Tiene stock suficiente",
+        "3": "No está el dueño",
+        "4": "Sin presupuesto hoy",
+        "5": "Otro motivo"
+      };
+      let motivo = motivos[opt] || opt;
+      if (opt === "5") {
+        const custom = prompt("Escribe el motivo:");
+        if (!custom) return;
+        motivo = custom;
+      }
+
+      const registrarVisita = (coordsStr) => {
+        c.vis = true;
+        c.lastMotivo = motivo;
+        c.lastVisitTime = new Date().toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' });
+        c.lastVisitGps = coordsStr;
+
+        noSales.unshift({
+          id: "NV-" + (noSales.length + 101),
+          cliId: c.id,
+          cli: c.nom,
+          motivo: motivo,
+          fec: new Date().toLocaleString('es-EC'),
+          iso: new Date().toISOString(),
+          gps: coordsStr
+        });
+        localStorage.setItem('mv_ns', JSON.stringify(noSales));
+        sync();
+        drawClients();
+        alert(`✅ Visita sin venta registrada en ${c.nom}\nMotivo: ${motivo}\n📍 GPS: ${coordsStr}`);
+      };
+
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          p => registrarVisita(`${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)}`),
+          () => registrarVisita("Sin GPS"),
+          { timeout: 3500 }
+        );
+      } else {
+        registrarVisita("Sin GPS");
+      }
+    }
+
+      function pay(id) {
+      const c = clients.find(x => x.id === id);
+      if (!c) return;
+      const v = parseFloat(prompt(`Deuda de ${c.nom}: $${c.due.toFixed(2)}\nMonto a cobrar ($):`, c.due.toFixed(2)));
+      if (!isNaN(v) && v > 0 && v <= c.due) {
+        c.due = +(c.due - v).toFixed(2);
+        c.vis = true;
+        const now = new Date();
+        pays.unshift({
+          id: "COB-" + (pays.length + 101),
+          fec: now.toLocaleString('es-EC'),
+          iso: now.toISOString(),
+          cli: c.nom,
+          mon: v,
+          metodo: "Efectivo",
+          saldo: c.due
+        });
+        sync();
+        drawClients();
+        alert("✅ Cobro registrado.");
+      }
+    }
+
+
+    function tplClients() {
+      const csv = "Nombre,Contacto,WhatsApp,Direccion,Deuda,RUC,Dia\nMinimarket Central,Juan Perez,593991112233,Av. Atahualpa Ibarra,0,1001234567001,Lunes\n";
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+      a.download = "Plantilla_Clientes.csv";
+      a.click();
+    }
+
+    function impClients() {
+      const f = document.getElementById('file-cli').files.item(0);
+      if (!f) return alert("Elige un archivo CSV.");
+      const r = new FileReader();
+      r.onload = e => {
+        let n = 0;
+        e.target.result.split(/\r?\n/).slice(1).forEach(l => {
+          const c = l.split(/[,;]/);
+          if (c.at(0) && c.at(3)) {
+            clients.unshift({ id: "CLI-0" + (clients.length + 1), nom: c.at(0).trim(), con: (c.at(1) || '').trim(), tel: (c.at(2) || '').trim(), dir: c.at(3).trim(), due: parseFloat(c.at(4)) || 0, ruc: (c.at(5) || '9999999999999').trim(), dia: (c.at(6) || 'Todos').trim(), lista: 'Minorista', gps: "", vis: false });
+            n++;
+          }
+        });
+        sync(); drawClients(); toggleBox('f-cli-csv');
+        alert(`✅ ${n} clientes importados.`);
+      };
+      r.readAsText(f);
+    }
+
+    function addProd() {
+      const sku = document.getElementById('p-sku').value.trim().toUpperCase();
+      const nom = document.getElementById('p-nom').value.trim();
+      const pre = parseFloat(document.getElementById('p-pre').value);
+      const may = parseFloat(document.getElementById('p-may').value) || pre;
+      const stk = parseInt(document.getElementById('p-stk').value);
+      const iva = document.getElementById('p-iva').value === 'true';
+      if (!sku || !nom || isNaN(pre) || isNaN(stk)) return alert("Llena los campos obligatorios.");
+      const ex = prods.find(p => p.sku === sku);
+      if (ex) { ex.nom = nom; ex.pre = pre; ex.may = may; ex.stk += stk; ex.iva = iva; }
+      else prods.unshift({ sku, nom, pre, may, stk, iva, mar: "GENERAL" });
+      sync(); drawProds();
+      document.querySelectorAll('#sec-prod input[type="text"], #sec-prod input[type="number"]').forEach(i => i.value = '');
+      alert("✅ Producto guardado.");
+    }
+
+        function tplProds() {
+      const csv = [
+        "CODIGO;DESCRIPCION;MARCA;UNIDAD_CAJA;PRECIO_MIN;PRECIO_MAY;STOCK;IVA",
+        "PROD-01;ACEITE VEGETAL 1L;LA FAVORITA;12;2.40;2.25;60;SI",
+        "PROD-02;ARROZ FLOR 5KG;GENERAL;10;5.80;5.50;40;NO",
+        "PROD-03;DETERGENTE EN POLVO 1KG;DEJA;15;3.10;2.90;50;SI"
+      ].join("\n");
+
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = "Plantilla_Productos_MobilVendor.csv";
+      a.click();
+    }
+
+    function impProds() {
+      const f = document.getElementById('file-prod').files.item(0);
+      if (!f) return alert("⚠️ Selecciona primero el archivo CSV de productos.");
+      const r = new FileReader();
+      r.onload = e => {
+        let n = 0;
+        const lineas = e.target.result.split(/\r?\n/).slice(1);
+        lineas.forEach(l => {
+          if (!l.trim()) return;
+          const sep = l.includes(';') ? ';' : ',';
+          const c = l.split(sep);
+
+          const sku = (c[0] || '').trim().toUpperCase();
+          const nom = (c[1] || '').trim();
+          const mar = (c[2] || 'GENERAL').trim().toUpperCase();
+          const caja = parseInt(c[3]) || 1;
+          const pre = parseFloat((c[4] || '').replace('$', '').replace(',', '.'));
+          const may = parseFloat((c[5] || '').replace('$', '').replace(',', '.')) || pre;
+          const stk = parseInt(c[6]) || 0;
+          const ivaRaw = (c[7] || '').trim().toUpperCase();
+          const iva = (ivaRaw === 'SI' || ivaRaw === '15' || ivaRaw === '12' || ivaRaw === 'TRUE' || ivaRaw === '1');
+
+          if (sku && nom && !isNaN(pre)) {
+            const ex = prods.find(p => p.sku === sku);
+            if (ex) {
+              ex.nom = nom; ex.mar = mar; ex.caja = caja;
+              ex.pre = pre; ex.may = may; ex.stk += stk; ex.iva = iva;
+            } else {
+              prods.unshift({ sku, nom, mar, caja, pre, may, stk, iva });
+            }
+            n++;
+          }
+        });
+        sync();
+        drawProds();
+        document.getElementById('file-prod').value = '';
+        alert(`✅ Se cargaron ${n} producto(s) con el formato MobilVendor.`);
+      };
+      r.readAsText(f, 'UTF-8');
+    }
+        function descargarProdsPDF() {
+      if (!prods.length) return alert("No hay productos en el inventario para generar el PDF.");
+
+      const filas = prods.map(p => {
+        const promo = (p.desc > 0 ? `Desc. ${p.desc}% ` : '') + (p.bonoMin > 0 ? `Bono ${p.bonoMin}+${p.bonoFree}` : '');
+        return `<tr>
+          <td style="padding:6px;border:1px solid #cbd5e1;"><b>${p.sku}</b></td>
+          <td style="padding:6px;border:1px solid #cbd5e1;">${p.nom}</td>
+          <td style="padding:6px;border:1px solid #cbd5e1;">${p.mar || 'GENERAL'}</td>
+          <td style="padding:6px;border:1px solid #cbd5e1;text-align:center;">${p.caja || 1}</td>
+          <td style="padding:6px;border:1px solid #cbd5e1;text-align:right;">$${(p.pre || 0).toFixed(2)}</td>
+          <td style="padding:6px;border:1px solid #cbd5e1;text-align:right;">$${(p.may || p.pre || 0).toFixed(2)}</td>
+          <td style="padding:6px;border:1px solid #cbd5e1;text-align:center;">${p.iva ? '15%' : '0%'}</td>
+          <td style="padding:6px;border:1px solid #cbd5e1;text-align:center;"><b>${p.stk || 0}</b></td>
+          <td style="padding:6px;border:1px solid #cbd5e1;font-size:11px;color:#16a34a;">${promo || '-'}</td>
+        </tr>`;
+      }).join('');
+
+      const contenedor = document.createElement('div');
+      contenedor.style.cssText = 'padding:20px;font-family:Arial,sans-serif;color:#1e293b;background:#fff;';
+      contenedor.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #004a99;padding-bottom:10px;margin-bottom:14px;">
+          <div>
+            <h2 style="margin:0;color:#004a99;">COBERTURA TOTAL</h2>
+            <small style="color:#64748b;">Lista Oficial de Precios e Inventario · Ibarra - Ecuador</small>
+          </div>
+          <div style="text-align:right;font-size:12px;">
+            <b>Fecha:</b> ${new Date().toLocaleDateString('es-EC')}<br>
+            <b>Total Artículos:</b> ${prods.length}
+          </div>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+          <thead>
+            <tr style="background:#004a99;color:#fff;">
+              <th style="padding:7px;border:1px solid #004a99;text-align:left;">Código</th>
+              <th style="padding:7px;border:1px solid #004a99;text-align:left;">Descripción</th>
+              <th style="padding:7px;border:1px solid #004a99;text-align:left;">Marca</th>
+              <th style="padding:7px;border:1px solid #004a99;text-align:center;">Caja</th>
+              <th style="padding:7px;border:1px solid #004a99;text-align:right;">P. Min</th>
+              <th style="padding:7px;border:1px solid #004a99;text-align:right;">P. May</th>
+              <th style="padding:7px;border:1px solid #004a99;text-align:center;">IVA</th>
+              <th style="padding:7px;border:1px solid #004a99;text-align:center;">Stock</th>
+              <th style="padding:7px;border:1px solid #004a99;text-align:left;">Promo</th>
+            </tr>
+          </thead>
+          <tbody>${filas}</tbody>
+        </table>
+      `;
+
+      const opt = {
+        margin: 10,
+        filename: `Catalogo_Productos_${getFechaLocalEC()}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+      };
+
+      if (typeof html2pdf !== 'undefined') {
+        html2pdf().set(opt).from(contenedor).save();
+      } else {
+        const w = window.open('', '_blank');
+        w.document.write(`<html><head><title>Catálogo de Productos</title></head><body>${contenedor.innerHTML}<script>window.print();<\/script></body></html>`);
+        w.document.close();
+      }
+    }
+
+
+    function drawProds() {
+      const q = document.getElementById('q-prod').value.toLowerCase();
+      const box = document.getElementById('list-prod');
+      box.innerHTML = '';
+      prods.filter(p => p.nom.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)).forEach(p => {
+        const promoTag = (p.desc > 0 || p.bonoMin > 0) ? `<div style="background:#dcfce7;color:var(--success);font-size:0.75rem;padding:4px 8px;border-radius:6px;margin-top:6px;font-weight:700">${p.desc > 0 ? '🏷️ Desc: ' + p.desc + '% ' : ''}${p.bonoMin > 0 ? '🎁 Compra ' + p.bonoMin + ' -> +' + p.bonoFree + ' Gratis' : ''}</div>` : '';
+        box.innerHTML += `<div class="card"><div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--muted)"><b>${p.sku} · ${p.mar || 'GENERAL'}</b><span>Stock: ${p.stk}</span></div><h4 style="margin:4px 0">${p.nom}</h4>${promoTag}<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><div><b style="color:var(--primary);font-size:1.05rem">Min: $${p.pre.toFixed(2)}</b><br><small style="color:var(--success);font-weight:700">May: $${(p.may || p.pre).toFixed(2)}</small></div><button class="btn btn-l" style="padding:5px 10px;font-size:0.75rem" onclick="addStk('${p.sku}')">+ Stock</button></div></div>`;
+      });
+    }
+
+    function configPromoWeb() {
+      const skuIn = prompt("Ingresa el SKU del producto a configurar (Ej: PROD-01):");
+      if (!skuIn) return;
+      const sku = skuIn.trim().toUpperCase();
+    const p = prods.find(x => x.sku === sku);
+      if (!p) return alert("Producto no encontrado.");
+      const desc = parseFloat(prompt(`Porcentaje de DESCUENTO para ${p.nom} (0 a 100%):`, p.desc || 0));
+      const bMin = parseInt(prompt(`BONIFICACIÓN: ¿Cuántas unidades debe comprar para regalo? (0 = sin bono):`, p.bonoMin || 0));
+      const bFree = bMin > 0 ? parseInt(prompt(`¿Cuántas unidades GRATIS recibe al comprar ${bMin}?:`, p.bonoFree || 1)) : 0;
+      if (!isNaN(desc)) p.desc = Math.min(100, Math.max(0, desc));
+      if (!isNaN(bMin)) { p.bonoMin = Math.max(0, bMin); p.bonoFree = Math.max(0, bFree); }
+      sync(); drawProds();
+      alert(`✅ Promoción guardada para ${p.nom}.`);
+    }
+
+    function addStk(sku) {
+      const p = prods.find(x => x.sku === sku);
+      const v = parseInt(prompt(`Sumar unidades a ${p.nom}:`, "10"));
+      if (!isNaN(v) && v > 0) { p.stk += v; sync(); drawProds(); }
+    }
+        function getPrice(p) {
+      let base = (curCli && curCli.lista === 'Mayorista' && p.may) ? p.may : p.pre;
+      if (p.desc > 0) base = +(base * (1 - p.desc / 100)).toFixed(2);
+      return base;
+    }
+
+    function openOrd(id) {
+      curCli = clients.find(c => c.id === id);
+      cart = {};
+      document.getElementById('o-cli').innerText = `${curCli.nom} (${curCli.lista || 'Minorista'})`;
+      document.getElementById('q-omod').value = '';
+      const prevs = orders.filter(o => o.cli === curCli.nom);
+      const hBox = document.getElementById('hist-box');
+      if (prevs.length > 0) {
+        hBox.style.display = 'flex';
+        document.getElementById('hist-summary').innerText = `${prevs.length} pedido(s) · Último: $${prevs.at(0).tot.toFixed(2)}`;
+      } else {
+        hBox.style.display = 'none';
+      }
+      drawModProds(); calc();
+      document.getElementById('mod-ord').classList.add('open');
+    }
+
+    function closeMod() { document.getElementById('mod-ord').classList.remove('open'); }
+
+    function verHistorialCli() {
+      const prevs = orders.filter(o => o.cli === curCli.nom);
+      if (!prevs.length) return alert("Sin pedidos anteriores.");
+      let txt = `HISTORIAL DE ${curCli.nom.toUpperCase()}:\n\n`;
+      prevs.slice(0, 5).forEach(o => {
+        const items = Array.isArray(o.det) ? o.det.map(d => typeof d === 'object' ? `${d.qty}x ${d.nom}` : d).join(', ') : '';
+        txt += `• ${o.id} (${o.fec}) -> $${o.tot.toFixed(2)}\n  (${items})\n\n`;
+      });
+      alert(txt);
+    }
+
+    function sugerirPedido() {
+      const prevs = orders.filter(o => o.cli === curCli.nom);
+      if (!prevs.length) return alert("No hay historial previo.");
+      const stats = {};
+      prevs.forEach(o => {
+        if (Array.isArray(o.det)) {
+          o.det.forEach(d => {
+            if (typeof d === 'object' && d.sku && d.tot > 0) {
+              if (!stats[d.sku]) stats[d.sku] = { totalQty: 0, veces: 0 };
+              stats[d.sku].totalQty += d.qty;
+              stats[d.sku].veces += 1;
+            }
+          });
+        }
+      });
+      cart = {};
+      let cargados = 0;
+      for (const sku in stats) {
+        const p = prods.find(x => x.sku === sku);
+        if (p && p.stk > 0) {
+          cart[sku] = Math.min(Math.max(1, Math.round(stats[sku].totalQty / stats[sku].veces)), p.stk);
+          cargados++;
+        }
+      }
+      if (!cargados) return alert("Sin stock disponible de productos anteriores.");
+      drawModProds(); calc();
+      alert(`✨ ¡Pedido Sugerido generado con ${cargados} producto(s)!`);
+    }
+
+        function drawModProds() {
+      const q = document.getElementById('q-omod').value.toLowerCase();
+      const box = document.getElementById('o-list');
+      box.innerHTML = '';
+      prods.filter(p => p.nom.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)).forEach(p => {
+        const qty = cart[p.sku] || 0;
+        const unit = getPrice(p);
+        box.innerHTML += `<div class="p-row"><div><b>${p.nom}</b><br><small style="color:var(--muted)">Stock: ${p.stk} · ${p.iva ? 'IVA 15%' : 'IVA 0%'} · $${unit.toFixed(2)}</small></div><div style="display:flex;align-items:center;gap:6px"><button class="q-btn" onclick="qty('${p.sku}',-1)">-</button><input type="number" min="0" max="${p.stk}" value="${qty}" onfocus="this.select()" onchange="setQty('${p.sku}', this.value)" style="width:58px;height:38px;text-align:center;border:1px solid #cbd5e1;border-radius:6px;font-weight:700"><button class="q-btn plus" onclick="qty('${p.sku}',1)">+</button></div></div>`;
+      });
+    }
+
+    function setQty(sku, val) {
+      const p = prods.find(x => x.sku === sku);
+      let n = parseInt(val);
+      if (isNaN(n) || n < 0) n = 0;
+      if (n > p.stk) {
+        alert(`Stock insuficiente. Máximo disponible: ${p.stk}`);
+        n = p.stk;
+      }
+      if (n === 0) delete cart[sku];
+      else cart[sku] = n;
+      drawModProds();
+      calc();
+    }
+
+    function qty(sku, d) {
+      const p = prods.find(x => x.sku === sku);
+      const n = (cart[sku] || 0) + d;
+      if (n < 0) return;
+      if (n > p.stk) return alert("Stock insuficiente.");
+      if (n === 0) delete cart[sku];
+      else cart[sku] = n;
+      drawModProds(); calc();
+    }
+
+    function calc() {
+      let sub = 0, iva = 0;
+      for (const [s, q] of Object.entries(cart)) {
+        const p = prods.find(x => x.sku === s);
+        const unit = getPrice(p);
+        sub += unit * q;
+        if (p.iva) iva += (unit * q) * 0.15;
+      }
+      const tot = sub + iva;
+      document.getElementById('o-sub').innerText = `$${sub.toFixed(2)}`;
+      document.getElementById('o-iva').innerText = `$${iva.toFixed(2)}`;
+      document.getElementById('o-tot').innerText = `$${tot.toFixed(2)}`;
+      return { sub, iva, tot };
+    }
+
+       function saveOrder() {
+      try {
+        if (document.activeElement) document.activeElement.blur();
+        const items = Object.entries(cart);
+        if (!items.length) return alert("⚠️ Agrega al menos un producto al pedido.");
+        if (!curCli) return alert("⚠️ Error: no hay un cliente seleccionado.");
+
+        const t = calc();
+        const det = new Array();
+
+        items.forEach(([s, q]) => {
+          const p = prods.find(x => x.sku === s);
+          if (!p) return;
+          const unit = getPrice(p);
+          p.stk = Math.max(0, (p.stk || 0) - q);
+          det.push({
+            sku: p.sku,
+            mar: p.mar || "GENERAL",
+            nom: p.nom,
+            qty: q,
+            pre: unit,
+            tot: +(unit * q).toFixed(2)
+          });
+
+          if (p.bonoMin > 0 && q >= p.bonoMin && p.stk > 0) {
+            const regalo = Math.min(Math.floor(q / p.bonoMin) * (p.bonoFree || 1), p.stk);
+            if (regalo > 0) {
+              p.stk -= regalo;
+              det.push({
+                sku: p.sku,
+                mar: p.mar || "GENERAL",
+                nom: `BONO: ${p.nom}`,
+                qty: regalo,
+                pre: 0,
+                tot: 0
+              });
+            }
+          }
+        });
+
+             const now = new Date();
+        const esEdicion = Boolean(editingOrderId);
+        const nuevoId = editingOrderId ? editingOrderId : ("ORD-" + (orders.length + 1001));
+        editingOrderId = null;
+
+        const pedidoObj = {
+          id: nuevoId,
+          tipoDoc: "ORDEN",
+          estado: "Pendiente",
+          fec: now.toLocaleString('es-EC'),
+          iso: now.toISOString(),
+          cli: curCli.nom,
+          ruc: curCli.ruc || "9999999999999",
+          dir: curCli.dir || "",
+          tel: curCli.tel || "",
+          gps: "Capturando...",
+          det,
+          sub: t.sub,
+          iva: t.iva,
+          tot: t.tot
+        };
+
+        orders.unshift(pedidoObj);
+        curCli.vis = true;
+        cart = {};
+        sync();
+        closeMod();
+        drawClients();
+        if (esEdicion && typeof drawOrders === 'function') drawOrders();
+        alert(`✅ Pedido ${nuevoId} ${esEdicion ? 'actualizado' : 'guardado'} por $${t.tot.toFixed(2)}`);
+
+        if (navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(
+            pos => {
+              pedidoObj.gps = `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
+              sync();
+            },
+            () => {
+              pedidoObj.gps = "Sin GPS";
+              sync();
+            },
+            { timeout: 3000 }
+          );
+        } else {
+          pedidoObj.gps = "Sin GPS";
+          sync();
+        }
+      } catch (err) {
+        alert("❌ Error al guardar: " + err.message);
+      }
+    }
+
+    let filtroDoc = 'TODOS';
+
+    function abrirDocFiltro(tipo, titulo) {
+      filtroDoc = tipo;
+      const wd = document.getElementById('web-dash');
+      if (wd) wd.style.display = 'none';
+      go('ped', titulo);
+    }
+
+     function facturarOrden(i) {
+      const o = orders[i];
+      if (!o || o.tipoDoc === 'FACTURA') return;
+      if (!confirm(`¿Transformar la Orden ${o.id} de ${o.cli} ($${o.tot.toFixed(2)}) en FACTURA?`)) return;
+
+      const numFac = orders.filter(x => x.tipoDoc === 'FACTURA').length + 1001;
+      o.ordenOrig = o.id;
+      o.id = "FAC-" + numFac;
+      o.tipoDoc = "FACTURA";
+      o.estado = "Facturada";
+      o.fecFactura = new Date().toLocaleString('es-EC');
+
+      sync();
+      drawOrders();
+      alert(`✅ ¡Orden ${o.ordenOrig} transformada a Factura ${o.id}!`);
+    }
+
+       function drawOrders() {
+            let editingOrderId = null;
+
+    function devolverStockPedido(o) {
+      if (!o || !Array.isArray(o.det)) return;
+      o.det.forEach(d => {
+        if (typeof d === 'object' && d.sku) {
+          const p = prods.find(x => x.sku === d.sku);
+          if (p) p.stk = (p.stk || 0) + Number(d.qty || 0);
+        }
+      });
+    }
+
+    function eliminarPedido(i) {
+      const o = orders[i];
+      if (!o) return;
+      if (!confirm(`⚠️ ¿Eliminar permanentemente ${o.id} de ${o.cli} ($${Number(o.tot || 0).toFixed(2)})?\n\nEl stock de los productos regresará al inventario.`)) {
+        return;
+      }
+      devolverStockPedido(o);
+      orders.splice(i, 1);
+      sync();
+      drawOrders();
+      if (typeof drawProds === 'function') drawProds();
+      if (typeof drawInventario === 'function') drawInventario();
+      alert(`🗑️ Documento ${o.id} eliminado y stock restaurado.`);
+    }
+
+    function editarPedido(i) {
+      const o = orders[i];
+      if (!o) return;
+      if (!confirm(`✏️ ¿Editar ${o.id} de ${o.cli}?\nSe abrirá el pedido con sus productos cargados para modificarlo.`)) {
+        return;
+      }
+
+      const cliObj = clients.find(c => c.nom === o.cli) || {
+        id: "CLI-TEMP",
+        nom: o.cli,
+        ruc: o.ruc || "9999999999999",
+        dir: o.dir || "",
+        tel: o.tel || "",
+        lista: "Minorista"
+      };
+
+      devolverStockPedido(o);
+      editingOrderId = o.id;
+      orders.splice(i, 1);
+      sync();
+
+      curCli = cliObj;
+      cart = {};
+      if (Array.isArray(o.det)) {
+        o.det.forEach(d => {
+          if (typeof d === 'object' && d.sku && !(d.nom || '').startsWith('BONO:')) {
+            cart[d.sku] = (cart[d.sku] || 0) + Number(d.qty || 0);
+          }
+        });
+      }
+
+      document.getElementById('o-cli').innerText = `✏️ EDITANDO ${editingOrderId} · ${curCli.nom}`;
+      document.getElementById('q-omod').value = '';
+      const hBox = document.getElementById('hist-box');
+      if (hBox) hBox.style.display = 'none';
+
+      drawModProds();
+      calc();
+      document.getElementById('mod-ord').classList.add('open');
+    }
+
+      const box = document.getElementById('list-ped');
+      const filtrados = orders.filter(o => {
+        const esFac = o.tipoDoc === 'FACTURA' || (o.id || '').startsWith('FAC-');
+        if (filtroDoc === 'ORDEN') return !esFac;
+        if (filtroDoc === 'FACTURA') return esFac;
+        return true;
+      });
+
+      const barraFiltro = `<div style="grid-column:1/-1;display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
+        <button class="btn ${filtroDoc === 'TODOS' ? 'btn-p' : 'btn-l'}" style="min-height:36px;padding:6px 12px;" onclick="filtroDoc='TODOS';drawOrders()">📚 Todos (${orders.length})</button>
+        <button class="btn ${filtroDoc === 'ORDEN' ? 'btn-p' : 'btn-l'}" style="min-height:36px;padding:6px 12px;" onclick="filtroDoc='ORDEN';drawOrders()">📝 Notas de Venta</button>
+        <button class="btn ${filtroDoc === 'FACTURA' ? 'btn-p' : 'btn-l'}" style="min-height:36px;padding:6px 12px;" onclick="filtroDoc='FACTURA';drawOrders()">🧾 Facturas</button>
+      </div>`;
+
+      box.innerHTML = barraFiltro + (filtrados.length ? '' : '<p style="color:var(--muted)">No hay registros en esta vista.</p>');
+      filtrados.forEach(o => {
+        const i = orders.indexOf(o);
+        const esFac = o.tipoDoc === 'FACTURA' || (o.id || '').startsWith('FAC-');
+        const badge = esFac
+          ? `<span style="background:#dcfce7;color:#16a34a;padding:2px 8px;border-radius:4px;font-weight:700;">🧾 FACTURA ${o.ordenOrig ? '(De ' + o.ordenOrig + ')' : ''}</span>`
+          : `<span style="background:#fef3c7;color:#d97706;padding:2px 8px;border-radius:4px;font-weight:700;">📝 NOTA DE VENTA</span>`;
+        const res = Array.isArray(o.det) ? o.det.map(d => typeof d === 'object' ? `${d.qty}x ${d.nom} ($${d.tot.toFixed(2)})` : d).join(' · ') : '';
+
+        const botones = esFac
+          ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px">
+              <button class="btn btn-p" onclick="printInv(${i})">🖨️ Ticket / PDF</button>
+              <button class="btn btn-d" onclick="eliminarPedido(${i})">🗑️ Eliminar</button>
+            </div>`
+          : `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px">
+              <button class="btn btn-p" style="padding:8px 4px;font-size:0.75rem;" onclick="printInv(${i})">🖨️ Ticket</button>
+              <button class="btn btn-l" style="padding:8px 4px;font-size:0.75rem;background:#e0f2fe;color:#0369a1;" onclick="editarPedido(${i})">✏️ Editar</button>
+              <button class="btn btn-s" style="padding:8px 4px;font-size:0.75rem;" onclick="facturarOrden(${i})">✅ Facturar</button>
+              <button class="btn btn-d" style="padding:8px 4px;font-size:0.75rem;" onclick="eliminarPedido(${i})">🗑️ Borrar</button>
+            </div>`;
+
+        box.innerHTML += `<div class="card ${esFac ? 'vis' : ''}"><div><div style="display:flex;justify-content:space-between;align-items:center;font-size:0.75rem;color:var(--muted);margin-bottom:4px"><b>${o.id}</b>${badge}</div><small style="color:var(--muted)">🕒 ${o.fec}</small><h4 style="margin:4px 0">${o.cli}</h4><p style="font-size:0.8rem;color:var(--muted);margin-top:4px">${res}</p><b style="margin-top:6px;display:block">Total: $${o.tot.toFixed(2)}</b></div>${botones}</div>`;
+      });
+    }
+
+
+    function descargarPDF(i) {
+      const o = orders.at(i);
+      const clean = s => String(s || '').normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[()\\]/g, "");
+      const lines = new Array("COBERTURA TOTAL", "Ibarra - Ecuador | Comprobante: " + clean(o.id), "Fecha: " + clean(o.fec), "Cliente: " + clean(o.cli) + " | RUC: " + clean(o.ruc || "9999999999999"), "Dir: " + clean(o.dir), "------------------------------------------------------------");
+      if (Array.isArray(o.det)) o.det.forEach(d => lines.push(typeof d === 'object' ? `${d.qty} x ${clean(d.nom)} ($${d.pre.toFixed(2)}) = $${d.tot.toFixed(2)}` : clean(d)));
+      lines.push("------------------------------------------------------------", `SUBTOTAL: $${o.sub.toFixed(2)}`, `IVA 15%: $${o.iva.toFixed(2)}`, `TOTAL A PAGAR: $${o.tot.toFixed(2)}`);
+      let y = 780, txtCmds = "";
+      lines.forEach((l, idx) => { txtCmds += `BT /F1 ${(idx===0||l.startsWith("TOTAL"))?13:10} Tf 40 ${y} Td (${l}) Tj ET\n`; y -= (idx===0?22:16); });
+      const objs = new Array("1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n", "2 0 obj << /Type /Pages /Kids (3 0 R) /Count 1 >> endobj\n", "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox (0 0 595 842) /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj\n", `4 0 obj << /Length ${txtCmds.length} >> stream\n${txtCmds}endstream\nendobj\n`, "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Courier >> endobj\n");
+      let pdf = "%PDF-1.4\n"; const offsets = new Array(0);
+      objs.forEach(obj => { offsets.push(pdf.length); pdf += obj.replace('(3 0 R)','[3 0 R]').replace('(0 0 595 842)','[0 0 595 842]'); });
+      const xrefPos = pdf.length; pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+      for (let k = 1; k < offsets.length; k++) pdf += String(offsets.at(k)).padStart(10, '0') + " 00000 n \n";
+      pdf += `trailer << /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(new Array(pdf), { type: 'application/pdf' })); a.download = `Factura_${o.id}_CoberturaTotal.pdf`; a.click();
+    }
+
+
+             function drawPays() {
+      const box = document.getElementById('list-cob');
+      if (!box) return;
+      box.innerHTML = pays.length ? '' : '<div class="box" style="text-align:center;color:var(--muted);">No hay cobros registrados aún.</div>';
+      pays.forEach(p => {
+        const met = p.metodo || 'Efectivo';
+        const sal = p.saldo !== undefined ? ' · Saldo: $' + Number(p.saldo).toFixed(2) : '';
+        box.innerHTML += '<div class="card vis"><div>' +
+          '<div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--muted);margin-bottom:4px;"><b>' + p.id + ' · ' + met + '</b><span>' + p.fec + '</span></div>' +
+          '<h4>' + p.cli + '</h4>' +
+          '<p style="font-size:0.95rem;font-weight:800;color:var(--success);margin-top:4px;">+$' + Number(p.mon).toFixed(2) + ' <small style="font-weight:400;color:var(--muted);">' + sal + '</small></p>' +
+          '</div><div style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:6px;">' +
+          '<button class="btn btn-p" onclick="imprimirRecibo(\'' + p.id + '\')">🖨️ Imprimir / PDF</button>' +
+          '<button class="btn btn-w" onclick="reenviarRecibo(\'' + p.id + '\')">📲 WhatsApp</button>' +
+          '</div></div>';
+      });
+    }
+
+    function imprimirRecibo(cobId) {
+      const p = pays.find(x => x.id === cobId);
+      if (!p) return;
+      const c = clients.find(x => x.nom === p.cli) || {};
+      const win = window.open('', '_blank');
+      win.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Recibo ' + p.id + '</title>' +
+        '<style>@page{margin:5mm;}body{font-family:monospace;font-size:12px;max-width:300px;margin:auto;color:#000;}' +
+        '.c{text-align:center;}.b{font-weight:bold;}.hr{border-top:1px dashed #000;margin:8px 0;}' +
+        '.row{display:flex;justify-content:space-between;margin:3px 0;}</style></head><body>' +
+        '<div class="c b" style="font-size:14px;">COBERTURA TOTAL</div>' +
+        '<div class="c" style="font-size:10px;">YEPEZ CORNEJO GALO PATRICIO<br>RUC: 1002863049001<br>Ibarra - Ecuador</div>' +
+        '<div class="hr"></div>' +
+        '<div class="c b">COMPROBANTE DE COBRO</div>' +
+        '<div class="row"><span>Recibo N°:</span><b>' + p.id + '</b></div>' +
+        '<div class="row"><span>Fecha:</span><span>' + p.fec + '</span></div>' +
+        '<div class="hr"></div>' +
+        '<div><b>Cliente:</b> ' + p.cli + '</div>' +
+        (c.ruc ? '<div><b>RUC/CI:</b> ' + c.ruc + '</div>' : '') +
+        (c.dir ? '<div><b>Dir:</b> ' + c.dir + '</div>' : '') +
+        '<div class="hr"></div>' +
+        '<div class="row"><span>Forma de Pago:</span><b>' + (p.metodo || 'Efectivo') + '</b></div>' +
+        '<div class="row" style="font-size:14px;"><b>VALOR COBRADO:</b><b>$' + Number(p.mon).toFixed(2) + '</b></div>' +
+        (p.saldo !== undefined ? '<div class="row"><span>Saldo Pendiente:</span><b>$' + Number(p.saldo).toFixed(2) + '</b></div>' : '') +
+        '<div class="hr"></div>' +
+        '<div style="margin-top:32px;text-align:center;">_______________________<br>Firma Recibí Conforme</div>' +
+        '<div class="c" style="margin-top:10px;font-size:10px;">¡Gracias por su pago!</div>' +
+        '</body></html>');
+      win.document.close();
+      win.focus();
+      setTimeout(() => { win.print(); }, 300);
+    }
+
+    function reenviarRecibo(cobId) {
+      const p = pays.find(x => x.id === cobId);
+      if (!p) return;
+      const c = clients.find(x => x.nom === p.cli) || {};
+      const msg = '*COBERTURA TOTAL - RECIBO DE COBRO*\nN°: ' + p.id + '\nFecha: ' + p.fec + '\nCliente: ' + p.cli + '\nAbono: $' + Number(p.mon).toFixed(2) + ' (' + (p.metodo || 'Efectivo') + ')' + (p.saldo !== undefined ? '\nSaldo Pendiente: $' + Number(p.saldo).toFixed(2) : '');
+      let tel = (c.tel || '').replace(/\D/g, '');
+      if (tel.startsWith('09') && tel.length === 10) tel = '593' + tel.slice(1);
+      window.open('https://wa.me' + '/' + tel + '?text=' + encodeURIComponent(msg), '_blank');
+    }
+
+
+    function getGuiaData() {
+      const filtroEl = document.getElementById('guia-filtro');
+      const fechaEl = document.getElementById('guia-fecha');
+      const hoy = new Date().toISOString().slice(0, 10);
+      if (fechaEl && !fechaEl.value) fechaEl.value = hoy;
+      const filtro = filtroEl ? filtroEl.value : 'fecha';
+      const diaSel = (fechaEl && fechaEl.value) ? fechaEl.value : hoy;
+
+      const listaPedidos = orders.filter(o => filtro === 'todos' || (o.iso || hoy).slice(0, 10) === diaSel);
+      const marcas = {};
+      let totUnidGlobal = 0, totCajasGlobal = 0, totLlenasGlobal = 0, totSueltasGlobal = 0, totDineroGlobal = 0;
+
+      listaPedidos.forEach(o => {
+        (o.items || []).forEach(it => {
+          const prodRef = prods.find(p => p.sku === it.sku) || {};
+          const marca = (prodRef.marca || it.marca || 'GENERAL').toUpperCase();
+          let factorCaja = parseInt(prodRef.caja) || 0;
+          if (!factorCaja) {
+            const match = (it.nom || '').match(/caja\s*=\s*(\d+)/i);
+            if (match) factorCaja = parseInt(match[1]) || 0;
+          }
+          if (!marcas[marca]) marcas[marca] = {};
+          if (!marcas[marca][it.sku]) marcas[marca][it.sku] = { sku: it.sku, nom: it.nom, caja: factorCaja, cant: 0, total: 0 };
+          marcas[marca][it.sku].cant += Number(it.qty || 0);
+          marcas[marca][it.sku].total += Number(it.sub || (it.qty * it.pre) || 0);
+        });
+      });
+
+      Object.keys(marcas).sort().forEach(m => {
+        Object.values(marcas[m]).forEach(item => {
+          item.totCajas = item.caja > 0 ? item.cant / item.caja : 0;
+          item.cajasLlenas = item.caja > 0 ? Math.floor(item.cant / item.caja) : 0;
+          item.unidadesSueltas = item.caja > 0 ? item.cant % item.caja : item.cant;
+          totUnidGlobal += item.cant;
+          totCajasGlobal += item.totCajas;
+          totLlenasGlobal += item.cajasLlenas;
+          totSueltasGlobal += item.unidadesSueltas;
+          totDineroGlobal += item.total;
+        });
+      });
+
+      return { listaPedidos, marcas, totUnidGlobal, totCajasGlobal, totLlenasGlobal, totSueltasGlobal, totDineroGlobal };
+    }
+    function buildGuiaHTML() {
+      const { listaPedidos, marcas, totUnidGlobal, totCajasGlobal, totLlenasGlobal, totSueltasGlobal, totDineroGlobal } = getGuiaData();
+      const chofer = (document.getElementById('guia-chofer')?.value || 'TAPIA CHOFER02').toUpperCase();
+      const placa = (document.getElementById('guia-placa')?.value || 'PPA7816').toUpperCase();
+      const ahora = new Date();
+      const fechaStr = ahora.toLocaleDateString('es-EC');
+      const horaStr = ahora.toLocaleTimeString('es-EC');
+      const numGuia = 'GUCHOFER' + ahora.toISOString().slice(2, 10).replace(/-/g, '') + String(listaPedidos.length).padStart(2, '0');
+      const hoyIso = (document.getElementById('guia-fecha')?.value || ahora.toISOString().slice(0, 10));
+      const filtro = document.getElementById('guia-filtro')?.value || 'fecha';
+      const cobrosDia = pays.filter(p => filtro === 'todos' || (p.iso || hoyIso).startsWith(hoyIso));
+      const sumPago = (t) => cobrosDia.filter(p => (p.metodo || 'Efectivo') === t).reduce((s, p) => s + Number(p.mon || 0), 0);
+
+      if (!listaPedidos.length) return '<div class="box" style="text-align:center;padding:30px;color:var(--muted);">No hay pedidos registrados en esta fecha.</div>';
+
+      let filasMarcas = '', totalArt = 0;
+      Object.keys(marcas).sort().forEach(m => {
+        const items = Object.values(marcas[m]);
+        let mC = 0, mCj = 0, mLl = 0, mSu = 0, mT = 0;
+        filasMarcas += '<tr style="background:#f1f5f9;font-weight:700;"><td colspan="7" style="padding:5px;border:1px solid #000;">Marca ' + m + '</td></tr>';
+        items.forEach(it => {
+          totalArt++; mC += it.cant; mCj += it.totCajas; mLl += it.cajasLlenas; mSu += it.unidadesSueltas; mT += it.total;
+          const etq = it.nom.toLowerCase().includes('caja=') ? '' : ' caja=' + it.caja;
+          filasMarcas += '<tr><td style="padding:4px;border:1px solid #000;">' + it.sku + '</td><td style="padding:4px;border:1px solid #000;">' + it.nom + etq + '</td><td style="padding:4px;border:1px solid #000;text-align:right;">' + it.cant.toFixed(2) + '</td><td style="padding:4px;border:1px solid #000;text-align:right;">' + it.totCajas.toFixed(2) + '</td><td style="padding:4px;border:1px solid #000;text-align:right;">' + it.cajasLlenas.toFixed(2) + '</td><td style="padding:4px;border:1px solid #000;text-align:right;">' + it.unidadesSueltas.toFixed(2) + '</td><td style="padding:4px;border:1px solid #000;text-align:right;">' + it.total.toFixed(2) + '</td></tr>';
+        });
+        filasMarcas += '<tr style="font-weight:700;background:#fafafa;"><td colspan="2" style="padding:4px;border:1px solid #000;">Total Marca ' + m + '</td><td style="padding:4px;border:1px solid #000;text-align:right;">' + mC.toFixed(2) + '</td><td style="padding:4px;border:1px solid #000;text-align:right;">' + mCj.toFixed(2) + '</td><td style="padding:4px;border:1px solid #000;text-align:right;">' + mLl.toFixed(2) + '</td><td style="padding:4px;border:1px solid #000;text-align:right;">' + mSu.toFixed(2) + '</td><td style="padding:4px;border:1px solid #000;text-align:right;">' + mT.toFixed(2) + '</td></tr>';
+      });
+
+      let filasFac = '', totCont = 0;
+      const clis = new Set(), dirs = new Set();
+      listaPedidos.forEach((o, i) => {
+        const cObj = clients.find(c => c.id === o.cliId || c.nom === o.cli) || {};
+        const cod = cObj.id || ('CLI-' + String(i + 1).padStart(4, '0'));
+        const dir = cObj.dir || 'IBARRA';
+        clis.add(cod); dirs.add(dir); totCont += Number(o.tot || 0);
+        let cjP = 0;
+        const det = (o.items || []).map(it => {
+          const pr = prods.find(p => p.sku === it.sku) || {};
+          if (parseInt(pr.caja) > 0) cjP += it.qty / parseInt(pr.caja);
+          return it.qty + 'x ' + it.nom;
+        }).join(', ');
+        filasFac += '<tr><td style="padding:4px;border:1px solid #000;">' + (o.id || ('PED-' + (i + 1))) + '</td><td style="padding:4px;border:1px solid #000;font-size:10px;">' + det + '</td><td style="padding:4px;border:1px solid #000;">' + cod + '</td><td style="padding:4px;border:1px solid #000;font-weight:bold;">' + (o.cli || '').toUpperCase() + '</td><td style="padding:4px;border:1px solid #000;">' + dir.toUpperCase() + '</td><td style="padding:4px;border:1px solid #000;">Contado</td><td style="padding:4px;border:1px solid #000;">VENDEDOR</td><td style="padding:4px;border:1px solid #000;text-align:right;font-weight:bold;">' + Number(o.tot || 0).toFixed(2) + '</td><td style="padding:4px;border:1px solid #000;text-align:right;">' + cjP.toFixed(2) + '</td></tr>';
+      });
+
+      const firmas = '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-top:40px;text-align:center;font-size:12px;"><div style="border-top:1px solid #000;padding-top:4px;">Recibido</div><div style="border-top:1px solid #000;padding-top:4px;">Aprobado</div><div style="border-top:1px solid #000;padding-top:4px;">Preparado</div><div style="border-top:1px solid #000;padding-top:4px;">Clasificado</div></div>';
+
+      const pag1 = '<div style="display:flex;justify-content:space-between;font-size:10px;margin-bottom:6px;"><span>Impreso en ' + fechaStr + ' ' + horaStr + '</span><span>YEPEZ CORNEJO GALO PATRICIO · RUC 1002863049001</span></div>' +
+        '<h2 style="font-size:16px;margin:0 0 4px 0;">Resumen Guía de Despacho ' + numGuia + '</h2>' +
+        '<div style="font-weight:bold;line-height:1.35;margin-bottom:8px;">YEPEZ CORNEJO GALO PATRICIO<br>COBERTURA TOTAL DISTRIBUCIÓN Y COMERCIO<br>RUC 1002863049001 · IMBABURA / IBARRA / GUAYAQUIL DE ALPACHACA / 3 153<br>Usuario: ' + chofer + ' &nbsp;&nbsp; Placa: ' + placa + ' &nbsp;&nbsp; Fecha: ' + fechaStr + '</div>' +
+        '<table style="width:100%;border-collapse:collapse;font-size:11px;"><thead><tr style="background:#f8fafc;"><th style="padding:5px;border:1px solid #000;text-align:left;">Código</th><th style="padding:5px;border:1px solid #000;text-align:left;">Artículo</th><th style="padding:5px;border:1px solid #000;text-align:right;">Cant. total</th><th style="padding:5px;border:1px solid #000;text-align:right;">Tot. cajas</th><th style="padding:5px;border:1px solid #000;text-align:right;">Cajas llenas</th><th style="padding:5px;border:1px solid #000;text-align:right;">Unidades</th><th style="padding:5px;border:1px solid #000;text-align:right;">Total $*</th></tr></thead><tbody>' + filasMarcas +
+        '<tr style="font-weight:bold;background:#e2e8f0;"><td colspan="2" style="padding:6px;border:1px solid #000;">Total</td><td style="padding:6px;border:1px solid #000;text-align:right;">' + totUnidGlobal.toFixed(2) + '</td><td style="padding:6px;border:1px solid #000;text-align:right;">' + totCajasGlobal.toFixed(2) + '</td><td style="padding:6px;border:1px solid #000;text-align:right;">' + totLlenasGlobal.toFixed(2) + '</td><td style="padding:6px;border:1px solid #000;text-align:right;">' + totSueltasGlobal.toFixed(2) + '</td><td style="padding:6px;border:1px solid #000;text-align:right;">' + totDineroGlobal.toFixed(2) + '</td></tr></tbody></table>' +
+        '<div style="font-size:11px;font-weight:bold;margin-top:4px;">Registros: ' + totalArt + ', Artículos: ' + totalArt + '</div>' + firmas;
+
+         const pag2 = '<div style="page-break-before:always;margin-top:28px;padding-top:18px;border-top:2px dashed #94a3b8;">' +
+        '<h2 style="font-size:16px;margin:0 0 4px 0;">Guía de entrega ' + numGuia + '</h2>' +
+        '<div style="font-weight:bold;margin-bottom:8px;">Usuario: ' + chofer + ' · Fecha: ' + fechaStr + '</div>' +
+        '<h3 style="font-size:14px;margin:6px 0;">Facturas / Pedidos del Día por Cliente</h3>' +
+        '<table style="width:100%;border-collapse:collapse;font-size:10.5px;"><thead><tr style="background:#f8fafc;"><th style="padding:4px;border:1px solid #000;">Código</th><th style="padding:4px;border:1px solid #000;">Detalle Pedido</th><th style="padding:4px;border:1px solid #000;">Cód. Cliente</th><th style="padding:4px;border:1px solid #000;">Cliente</th><th style="padding:4px;border:1px solid #000;">Dirección</th><th style="padding:4px;border:1px solid #000;">Pago</th><th style="padding:4px;border:1px solid #000;">Usuario</th><th style="padding:4px;border:1px solid #000;text-align:right;">Total $</th><th style="padding:4px;border:1px solid #000;text-align:right;">Cajas</th></tr></thead><tbody>' + filasFac + '</tbody></table>' +
+        '<div style="margin-top:14px;font-weight:bold;font-size:12px;">Facturas: ' + listaPedidos.length + ', Clientes únicos: ' + clis.size + ', Direcciones únicas: ' + dirs.size + '</div>' +
+        '<div style="display:flex;gap:20px;flex-wrap:wrap;margin-top:8px;">' +
+        '<table style="width:200px;border-collapse:collapse;font-size:11px;"><tr><td style="padding:4px;border:1px solid #000;font-weight:bold;">CONTADO</td><td style="padding:4px;border:1px solid #000;text-align:right;">' + totCont.toFixed(2) + '</td></tr><tr><td style="padding:4px;border:1px solid #000;font-weight:bold;">CREDITO</td><td style="padding:4px;border:1px solid #000;text-align:right;">0.00</td></tr><tr><td style="padding:4px;border:1px solid #000;font-weight:bold;">TOTAL</td><td style="padding:4px;border:1px solid #000;text-align:right;font-weight:bold;">' + totCont.toFixed(2) + '</td></tr></table>' +
+        '<table style="width:240px;border-collapse:collapse;font-size:11px;"><tr><th colspan="2" style="padding:4px;border:1px solid #000;background:#f8fafc;">Pagos (Cobros del Día)</th></tr><tr><td style="padding:4px;border:1px solid #000;">Efectivo</td><td style="padding:4px;border:1px solid #000;text-align:right;">' + sumPago('Efectivo').toFixed(2) + '</td></tr><tr><td style="padding:4px;border:1px solid #000;">Cheque</td><td style="padding:4px;border:1px solid #000;text-align:right;">' + sumPago('Cheque').toFixed(2) + '</td></tr><tr><td style="padding:4px;border:1px solid #000;">Retención</td><td style="padding:4px;border:1px solid #000;text-align:right;">' + sumPago('Retención').toFixed(2) + '</td></tr><tr><td style="padding:4px;border:1px solid #000;">Transferencia</td><td style="padding:4px;border:1px solid #000;text-align:right;">' + sumPago('Transferencia').toFixed(2) + '</td></tr></table>' +
+        '</div>' + firmas + '</div>';
+
+      return '<div id="guia-documento" style="background:white;color:#000;padding:18px;font-family:\'Times New Roman\',serif;font-size:12px;border:1px solid #cbd5e1;min-width:740px;">' + pag1 + pag2 + '</div>';
+    }
+
+        function getFechaLocalEC(dateObj) {
+      const d = dateObj || new Date();
+      const anio = d.getFullYear();
+      const mes = String(d.getMonth() + 1).padStart(2, '0');
+      const dia = String(d.getDate()).padStart(2, '0');
+      return `${anio}-${mes}-${dia}`;
+    }
+
+    function toggleFechaGuia() {
+      const filtro = document.getElementById('guia-filtro').value;
+      const inpFecha = document.getElementById('guia-fecha');
+      if (filtro === 'fecha') {
+        inpFecha.style.display = 'inline-block';
+        if (!inpFecha.value) inpFecha.value = getFechaLocalEC();
+      } else {
+        inpFecha.style.display = 'none';
+      }
+      renderGuiaTab();
+    }
+
+    let guiaExcelRows = new Array();
+    function renderGuiaTab() {
+      const box = document.getElementById('guia-view');
+      const filtro = document.getElementById('guia-filtro').value;
+      const inpFecha = document.getElementById('guia-fecha');
+      const chofer = document.getElementById('guia-chofer').value || "SIN ASIGNAR";
+      const placa = document.getElementById('guia-placa').value || "S/N";
+      
+      const hoyLocal = getFechaLocalEC();
+      if (inpFecha && !inpFecha.value) inpFecha.value = hoyLocal;
+      const fechaObjetivo = (filtro === 'fecha' && inpFecha.value) ? inpFecha.value : hoyLocal;
+
+      const lista = filtro === 'todos'
+        ? orders
+        : orders.filter(o => {
+            const fechaPedido = o.iso ? getFechaLocalEC(new Date(o.iso)) : hoyLocal;
+            return fechaPedido === fechaObjetivo;
+          });
+
+      guiaExcelRows = ["Marca,SKU,Producto,Cantidad,Valor Total"];
+
+      if (!lista.length) {
+        box.innerHTML = `<div class="box"><p style="color:var(--muted)">No hay pedidos registrados para la fecha <b>${filtro === 'todos' ? 'seleccionada' : fechaObjetivo}</b>.</p></div>`;
+        return;
+      }
+
+      const grupos = {};
+      let totalBultos = 0, totalDinero = 0;
+      lista.forEach(o => {
+        if (Array.isArray(o.det)) {
+          o.det.forEach(d => {
+            if (typeof d === 'object') {
+              const prodRef = prods.find(x => x.sku === d.sku);
+              const marca = (d.mar || (prodRef && prodRef.mar) || "GENERAL").toUpperCase();
+              const esBono = d.tot === 0 && d.nom.startsWith("BONO:");
+              const key = d.sku + (esBono ? "_BONO" : "");
+              if (!grupos[marca]) grupos[marca] = {};
+              if (!grupos[marca][key]) grupos[marca][key] = { sku: d.sku, nom: d.nom, qty: 0, tot: 0 };
+              grupos[marca][key].qty += d.qty;
+              grupos[marca][key].tot += d.tot;
+              totalBultos += d.qty;
+              totalDinero += d.tot;
+            }
+          });
+        }
+      });
+
+      const etiquetaFecha = filtro === 'todos' ? 'HISTÓRICO COMPLETO' : fechaObjetivo;
+      let html = `<div class="box" id="guia-print-area" style="min-width:560px;">
+        <div style="display:flex;justify-content:space-between;border-bottom:2px solid var(--primary);padding-bottom:10px;margin-bottom:12px;">
+          <div>
+            <h3>🚚 GUÍA DE CARGA CONSOLIDADA</h3>
+            <small style="color:var(--muted)">Fecha: <b>${etiquetaFecha}</b> · Chofer: <b>${chofer}</b> · Placa: <b>${placa}</b></small>
+          </div>
+          <div style="text-align:right;font-size:0.82rem;"><b>Pedidos:</b> ${lista.length}<br><b>Unidades:</b> ${totalBultos}</div>
+        </div>`;
+
+      Object.keys(grupos).sort().forEach(marca => {
+        let subMarca = 0, filas = '';
+        Object.values(grupos[marca]).forEach(item => {
+          subMarca += item.qty;
+          filas += `<tr style="border-bottom:1px solid var(--border)"><td style="padding:8px"><b>${item.qty}</b></td><td style="padding:8px">${item.sku}</td><td style="padding:8px">${item.nom}</td><td style="padding:8px;text-align:right">$${item.tot.toFixed(2)}</td></tr>`;
+          guiaExcelRows.push(`"${marca}","${item.sku}","${item.nom}",${item.qty},${item.tot.toFixed(2)}`);
+        });
+        html += `<div style="background:#e2e8f0;padding:6px 10px;font-weight:800;margin-top:12px;border-radius:6px;display:flex;justify-content:space-between;"><span>MARCA: ${marca}</span><span>${subMarca} und.</span></div><table style="width:100%;border-collapse:collapse;font-size:0.85rem;margin-bottom:10px;"><thead><tr style="border-bottom:1px solid #cbd5e1;text-align:left;color:var(--muted);"><th style="padding:6px">Cant</th><th style="padding:6px">SKU</th><th style="padding:6px">Producto</th><th style="padding:6px;text-align:right">Subtotal</th></tr></thead><tbody>${filas}</tbody></table>`;
+      });
+
+      html += `<div style="text-align:right;font-size:1.1rem;font-weight:800;margin-top:12px;padding-top:10px;border-top:2px solid var(--primary);">TOTAL CARGA: $${totalDinero.toFixed(2)}</div></div>`;
+      box.innerHTML = html;
+    }
+
+    function imprimirGuiaTab() {
+      const area = document.getElementById('guia-print-area');
+      if (!area) return alert("No hay datos en la guía para imprimir.");
+      const w = window.open('', '_blank');
+      w.document.write(`<html><head><title>Guía de Carga</title><style>body{font-family:sans-serif;padding:20px;}table{width:100%;border-collapse:collapse;}th,td{border-bottom:1px solid #ccc;padding:6px;}</style></head><body>${area.innerHTML}<script>window.print();<\/script></body></html>`);
+      w.document.close();
+    }
+
+    function descargarGuiaExcel() {
+      if (guiaExcelRows.length <= 1) return alert("No hay datos para exportar.");
+      const filtro = document.getElementById('guia-filtro').value;
+      const fechaNom = filtro === 'fecha' ? (document.getElementById('guia-fecha').value || getFechaLocalEC()) : getFechaLocalEC();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(["\uFEFF" + guiaExcelRows.join("\n")], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `Guia_Carga_${fechaNom}.csv`;
+      a.click();
+    }
+
+    function resetApp() { if (confirm("¿Borrar todos los datos y reiniciar?")) { localStorage.clear(); location.reload(); } }
+        function exportBackup() {
+      const data = {
+        app: "COBERTURA_TOTAL",
+        version: 1,
+        fecha: new Date().toISOString(),
+        clients: clients,
+        prods: prods,
+        orders: orders,
+        pays: pays,
+        noSales: typeof noSales !== 'undefined' ? noSales : [],
+        salesGoal: typeof salesGoal !== 'undefined' ? salesGoal : 1000
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Respaldo_CoberturaTotal_' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      alert("✅ Respaldo descargado. Guárdalo en Google Drive o envíatelo por WhatsApp.");
+    }
+
+    function importBackup(input) {
+      const f = input.files && input.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = (e) => {
+        try {
+          const d = JSON.parse(e.target.result);
+          if (!Array.isArray(d.clients) || !Array.isArray(d.prods)) {
+            return alert("❌ Archivo de respaldo inválido o dañado.");
+          }
+          if (!confirm(`¿Restaurar respaldo del ${(d.fecha || '').slice(0, 10)}?\nClientes: ${d.clients.length} | Productos: ${d.prods.length} | Pedidos: ${(d.orders || []).length}\n\nSe reemplazarán los datos actuales.`)) {
+            input.value = '';
+            return;
+          }
+          localStorage.setItem('mv_c', JSON.stringify(d.clients));
+          localStorage.setItem('mv_p', JSON.stringify(d.prods));
+          localStorage.setItem('mv_o', JSON.stringify(d.orders || []));
+          localStorage.setItem('mv_y', JSON.stringify(d.pays || []));
+          localStorage.setItem('mv_ns', JSON.stringify(d.noSales || []));
+          if (d.salesGoal) localStorage.setItem('mv_goal', d.salesGoal);
+          alert("✅ Datos restaurados correctamente. La aplicación se reiniciará.");
+          location.reload();
+        } catch (err) {
+          alert("❌ Error al leer el archivo JSON.");
+        } finally {
+          input.value = '';
+        }
+      };
+      r.readAsText(f);
+    }
+
+    (function setupStability() {
+      if (navigator.storage && navigator.storage.persist) {
+        navigator.storage.persist();
+      }
+      const updateNet = () => {
+        const pill = document.getElementById('net');
+        if (!pill) return;
+        if (navigator.onLine) {
+          pill.textContent = '● EN LÍNEA';
+          pill.classList.remove('off');
+        } else {
+          pill.textContent = '● SIN RED (LOCAL)';
+          pill.classList.add('off');
+        }
+      };
+      window.addEventListener('online', updateNet);
+      window.addEventListener('offline', updateNet);
+      updateNet();
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    })();
+
+    let businessTypes = JSON.parse(localStorage.getItem('mv_types')) || new Array();
+    function renderBusinessTypes() {
+      localStorage.setItem('mv_types', JSON.stringify(businessTypes));
+      const selCreate = document.getElementById('c-tipo'), selFilter = document.getElementById('f-tipo');
+      if (selCreate) {
+        selCreate.innerHTML = businessTypes.length
+          ? businessTypes.map(t => `<option value="${t}">Negocio: ${t}</option>`).join('')
+          : `<option value="">-- Sin tipos creados --</option>`;
+      }
+      if (selFilter) {
+        selFilter.innerHTML = `<option value="Todos">🏪 Todos los Negocios</option>` +
+          businessTypes.map(t => `<option value="${t}">${t}</option>`).join('');
+      }
+    }
+    renderBusinessTypes();
+    let vendedoresList = JSON.parse(localStorage.getItem('mv_vendedores')) || [
+      { id: "VEND-01", nom: "1 Vendedor Ruta", zona: "Ibarra Centro / Norte", dias: "Lunes a Sábado" }
+    ];
+
+    function gestionarVendedoresRutasWeb() {
+      const esMovil = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+      if (esMovil || window.innerWidth <= 850) return alert("⛔ Disponible únicamente desde la computadora.");
+
+      const viejo = document.getElementById('vend-web-overlay');
+      if (viejo) viejo.remove();
+
+      const listaHtml = vendedoresList.map((v, idx) => {
+        const cantCli = (typeof clients !== 'undefined' ? clients : []).filter(c => (c.vendedor || v.nom) === v.nom).length;
+        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;">
+          <div>
+            <b style="color:#004a99;font-size:14px;">🧑‍💼 ${v.nom}</b> <small style="color:#64748b;">(${v.id})</small><br>
+            <small style="color:#334155;">📍 Zona: <b>${v.zona}</b> · 📅 ${v.dias} · 🏪 <b>${cantCli} clientes</b></small>
+          </div>
+          <button type="button" onclick="eliminarVendedorWeb(${idx})" style="background:#fee2e2;color:#dc2626;border:none;padding:5px 10px;border-radius:6px;font-weight:bold;cursor:pointer;">✕</button>
+        </div>`;
+      }).join('');
+
+      const div = document.createElement('div');
+      div.id = 'vend-web-overlay';
+      div.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:99999;display:flex;align-items:center;justify-content:center;padding:15px;';
+      div.innerHTML = `<div style="background:#fff;width:100%;max-width:520px;border-radius:12px;overflow:hidden;box-shadow:0 10px 25px rgba(0,0,0,0.3);">
+        <div style="background:#004a99;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;">
+          <strong style="font-size:15px;">🚚 Maestros: Vendedores y Rutas</strong>
+          <button type="button" onclick="document.getElementById('vend-web-overlay').remove()" style="background:#e2e8f0;color:#1e293b;border:none;padding:6px 12px;border-radius:6px;font-weight:bold;cursor:pointer;">✕</button>
+        </div>
+        <div style="padding:16px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+            <input id="nv-nom" type="text" placeholder="Nombre Vendedor (Ej: Juan Pérez)" style="padding:9px;border:1px solid #cbd5e1;border-radius:6px;">
+            <input id="nv-zona" type="text" placeholder="Zona / Sector (Ej: Sur / Atuntaqui)" style="padding:9px;border:1px solid #cbd5e1;border-radius:6px;">
+          </div>
+          <div style="display:flex;gap:8px;margin-bottom:14px;">
+            <input id="nv-dias" type="text" placeholder="Días (Ej: Lunes - Miércoles - Viernes)" style="flex:1;padding:9px;border:1px solid #cbd5e1;border-radius:6px;">
+            <button type="button" onclick="agregarVendedorWeb()" style="background:#16a34a;color:#fff;border:none;padding:0 16px;border-radius:6px;font-weight:bold;cursor:pointer;">+ Crear Ruta</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;max-height:45vh;overflow-y:auto;">
+            ${listaHtml}
+          </div>
+        </div>
+      </div>`;
+      document.body.appendChild(div);
+    }
+
+    function agregarVendedorWeb() {
+      const nom = document.getElementById('nv-nom').value.trim();
+      const zona = document.getElementById('nv-zona').value.trim() || "General";
+      const dias = document.getElementById('nv-dias').value.trim() || "Lunes a Sábado";
+      if (!nom) return alert("Ingresa el nombre del vendedor.");
+      vendedoresList.push({ id: "VEND-0" + (vendedoresList.length + 1), nom, zona, dias });
+      localStorage.setItem('mv_vendedores', JSON.stringify(vendedoresList));
+      gestionarVendedoresRutasWeb();
+    }
+
+    function eliminarVendedorWeb(idx) {
+      if (vendedoresList.length <= 1) return alert("Debe quedar al menos un vendedor activo.");
+      if (confirm(`¿Eliminar al vendedor "${vendedoresList[idx].nom}"?`)) {
+        vendedoresList.splice(idx, 1);
+        localStorage.setItem('mv_vendedores', JSON.stringify(vendedoresList));
+        gestionarVendedoresRutasWeb();
+      }
+    }
+        let rvFilteredRows = new Array();
+
+    function abrirReporteVentas() {
+      const wd = document.getElementById('web-dash');
+      if (wd) wd.style.display = 'none';
+      go('repventas', 'Reporte General de Ventas');
+
+      const hoy = getFechaLocalEC();
+      const d1 = document.getElementById('rv-desde');
+      const d2 = document.getElementById('rv-hasta');
+      if (d1 && !d1.value) d1.value = hoy.slice(0, 8) + '01';
+      if (d2 && !d2.value) d2.value = hoy;
+      drawReporteVentas();
+    }
+
+    function drawReporteVentas() {
+      const desde = document.getElementById('rv-desde').value;
+      const hasta = document.getElementById('rv-hasta').value;
+      const tipo = document.getElementById('rv-tipo').value;
+
+      rvFilteredRows = orders.filter(o => {
+        const fPed = o.iso ? getFechaLocalEC(new Date(o.iso)) : getFechaLocalEC();
+        const esFac = o.tipoDoc === 'FACTURA' || (o.id || '').startsWith('FAC-');
+        if (desde && fPed < desde) return false;
+        if (hasta && fPed > hasta) return false;
+        if (tipo === 'FACTURA' && !esFac) return false;
+        if (tipo === 'ORDEN' && esFac) return false;
+        return true;
+      });
+
+      let sumSub = 0, sumIva = 0, sumTot = 0;
+      rvFilteredRows.forEach(o => { sumSub += o.sub || 0; sumIva += o.iva || 0; sumTot += o.tot || 0; });
+
+      document.getElementById('rv-resumen').innerHTML = `
+        <div class="kpi"><small>Documentos</small><strong>${rvFilteredRows.length}</strong></div>
+        <div class="kpi"><small>Subtotal</small><strong>$${sumSub.toFixed(2)}</strong></div>
+        <div class="kpi"><small>IVA 15%</small><strong>$${sumIva.toFixed(2)}</strong></div>
+        <div class="kpi" style="border-top-color:var(--success)"><small>Total Vendido</small><strong style="color:var(--success)">$${sumTot.toFixed(2)}</strong></div>
+      `;
+
+      const tablaBox = document.getElementById('rv-tabla');
+      if (!rvFilteredRows.length) {
+        tablaBox.innerHTML = '<p style="color:var(--muted)">No hay ventas registradas en el rango de fechas seleccionado.</p>';
+        return;
+      }
+
+      const filas = rvFilteredRows.map(o => {
+        const esFac = o.tipoDoc === 'FACTURA' || (o.id || '').startsWith('FAC-');
+        const tag = esFac
+          ? `<span style="background:#dcfce7;color:#16a34a;padding:2px 6px;border-radius:4px;font-weight:700;font-size:0.75rem;">FACTURA</span>`
+          : `<span style="background:#fef3c7;color:#d97706;padding:2px 6px;border-radius:4px;font-weight:700;font-size:0.75rem;">ORDEN</span>`;
+        return `<tr style="border-bottom:1px solid var(--border);">
+          <td style="padding:8px;"><b>${o.id}</b></td>
+          <td style="padding:8px;">${tag}</td>
+          <td style="padding:8px;font-size:0.8rem;">${o.fec}</td>
+          <td style="padding:8px;">${o.cli}</td>
+          <td style="padding:8px;">${o.ruc || '9999999999999'}</td>
+          <td style="padding:8px;text-align:right;">$${(o.sub || 0).toFixed(2)}</td>
+          <td style="padding:8px;text-align:right;">$${(o.iva || 0).toFixed(2)}</td>
+          <td style="padding:8px;text-align:right;font-weight:700;">$${(o.tot || 0).toFixed(2)}</td>
+        </tr>`;
+      }).join('');
+
+      tablaBox.innerHTML = `<table style="width:100%;border-collapse:collapse;font-size:0.85rem;min-width:650px;">
+        <thead>
+          <tr style="border-bottom:2px solid var(--primary);text-align:left;color:var(--muted);">
+            <th style="padding:8px;">Documento</th>
+            <th style="padding:8px;">Tipo</th>
+            <th style="padding:8px;">Fecha</th>
+            <th style="padding:8px;">Cliente</th>
+            <th style="padding:8px;">RUC/CI</th>
+            <th style="padding:8px;text-align:right;">Subtotal</th>
+            <th style="padding:8px;text-align:right;">IVA</th>
+            <th style="padding:8px;text-align:right;">Total</th>
+          </tr>
+        </thead>
+        <tbody>${filas}</tbody>
+      </table>`;
+    }
+
+    function expReporteVentas() {
+      if (!rvFilteredRows.length) return alert("No hay datos para exportar.");
+      let csv = "Documento,Tipo,Fecha,Cliente,RUC,Clave_SRI,Subtotal,IVA,Total\n";
+      rvFilteredRows.forEach(o => {
+        const tipo = (o.tipoDoc === 'FACTURA' || (o.id || '').startsWith('FAC-')) ? 'FACTURA' : 'ORDEN';
+        csv += `"${o.id}","${tipo}","${o.fec}","${o.cli}","${o.ruc || ''}","${o.claveAcceso || ''}",${(o.sub || 0).toFixed(2)},${(o.iva || 0).toFixed(2)},${(o.tot || 0).toFixed(2)}\n`;
+      });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+      a.download = `Reporte_Ventas_${getFechaLocalEC()}.csv`;
+      a.click();
+    }
+
+    function descargarReporteVentasPDF() {
+      if (!rvFilteredRows || !rvFilteredRows.length) return alert("No hay ventas en el rango seleccionado para generar el PDF.");
+      const desde = document.getElementById('rv-desde').value || 'Inicio';
+      const hasta = document.getElementById('rv-hasta').value || getFechaLocalEC();
+      const tablaHtml = document.getElementById('rv-tabla').innerHTML;
+
+      let sumSub = 0, sumIva = 0, sumTot = 0;
+      rvFilteredRows.forEach(o => { sumSub += o.sub || 0; sumIva += o.iva || 0; sumTot += o.tot || 0; });
+
+      const contenedor = document.createElement('div');
+      contenedor.style.cssText = 'padding:20px;font-family:Arial,sans-serif;color:#1e293b;background:#fff;';
+      contenedor.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #004a99;padding-bottom:10px;margin-bottom:15px;">
+          <div>
+            <h2 style="margin:0;color:#004a99;">COBERTURA TOTAL</h2>
+            <small style="color:#64748b;">Reporte General de Ventas · Ibarra - Ecuador</small>
+          </div>
+          <div style="text-align:right;font-size:12px;">
+            <b>Desde:</b> ${desde}<br>
+            <b>Hasta:</b> ${hasta}<br>
+            <b>Documentos:</b> ${rvFilteredRows.length}
+          </div>
+        </div>
+        ${tablaHtml}
+        <div style="margin-top:15px;padding-top:10px;border-top:2px solid #004a99;text-align:right;font-size:13px;">
+          <div>Subtotal: <b>$${sumSub.toFixed(2)}</b></div>
+          <div>IVA 15%: <b>$${sumIva.toFixed(2)}</b></div>
+          <div style="font-size:16px;color:#004a99;margin-top:4px;"><b>TOTAL VENDIDO: $${sumTot.toFixed(2)}</b></div>
+        </div>
+      `;
+
+      const opt = {
+        margin: 10,
+        filename: `Reporte_Ventas_${desde}_al_${hasta}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+      };
+
+      if (typeof html2pdf !== 'undefined') {
+        html2pdf().set(opt).from(contenedor).save();
+      } else {
+        const w = window.open('', '_blank');
+        w.document.write(`<html><head><title>Reporte PDF</title></head><body>${contenedor.innerHTML}<script>window.print();<\/script></body></html>`);
+        w.document.close();
+      }
+    }
+       function gestionarTiposLocalWeb() {
+      if (!Array.isArray(window.businessTypes)) {
+        window.businessTypes = JSON.parse(localStorage.getItem('mv_types')) || [];
+      }
+
+      const viejo = document.getElementById('types-web-overlay');
+      if (viejo) viejo.remove();
+
+      const listaHtml = window.businessTypes.length
+        ? window.businessTypes.map((t, idx) => `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;">
+              <span style="font-weight:600;color:#1e293b;font-size:14px;">🏪 ${t}</span>
+              <button type="button" onclick="eliminarTipoLocal(${idx})" style="background:#fee2e2;color:#dc2626;border:none;padding:4px 10px;border-radius:6px;font-weight:bold;cursor:pointer;">✕</button>
+            </div>
+          `).join('')
+        : `<p style="text-align:center;color:#64748b;font-size:13px;padding:12px;">Aún no has creado ningún tipo de negocio.</p>`;
+
+      const div = document.createElement('div');
+      div.id = 'types-web-overlay';
+      div.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:99999;display:flex;align-items:center;justify-content:center;padding:15px;';
+      div.innerHTML = `
+        <div style="background:#fff;width:100%;max-width:440px;border-radius:12px;overflow:hidden;box-shadow:0 10px 25px rgba(0,0,0,0.3);">
+          <div style="background:#004a99;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:15px;">🏪 Crear Tipos de Locales</strong>
+            <button type="button" onclick="document.getElementById('types-web-overlay').remove()" style="background:#e2e8f0;color:#1e293b;border:none;padding:6px 12px;border-radius:6px;font-weight:bold;cursor:pointer;">✕</button>
+          </div>
+          <div style="padding:16px;">
+            <p style="font-size:12px;color:#64748b;margin-bottom:8px;">Escribe el tipo de negocio y presiona <b>+ Crear</b>:</p>
+            <div style="display:flex;gap:8px;margin-bottom:14px;">
+              <input id="new-btype" type="text" placeholder="Ej: Tienda, Minimarket, Farmacia..." onkeydown="if(event.key==='Enter') agregarTipoLocal()" style="flex:1;min-width:0;padding:10px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#1e293b;">
+              <button type="button" onclick="agregarTipoLocal()" style="background:#16a34a;color:#fff;border:none;padding:0 16px;border-radius:6px;font-weight:bold;cursor:pointer;white-space:nowrap;">+ Crear</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow-y:auto;">
+              ${listaHtml}
+            </div>
+          </div>
+        </div>`;
+      document.body.appendChild(div);
+      setTimeout(() => {
+        const inp = document.getElementById('new-btype');
+        if (inp) inp.focus();
+      }, 50);
+    }
+
+    function agregarTipoLocal() {
+      if (!Array.isArray(window.businessTypes)) {
+        window.businessTypes = JSON.parse(localStorage.getItem('mv_types')) || [];
+      }
+      const inp = document.getElementById('new-btype');
+      if (!inp) return;
+      const nuevo = inp.value.trim();
+      if (!nuevo) return alert("Escribe el nombre del tipo de local.");
+      if (window.businessTypes.some(x => x.toLowerCase() === nuevo.toLowerCase())) {
+        return alert("Ese tipo de local ya existe.");
+      }
+      window.businessTypes.push(nuevo);
+      businessTypes = window.businessTypes;
+      localStorage.setItem('mv_types', JSON.stringify(businessTypes));
+      if (typeof renderBusinessTypes === 'function') renderBusinessTypes();
+      gestionarTiposLocalWeb();
+    }
+
+    function eliminarTipoLocal(idx) {
+      if (!Array.isArray(window.businessTypes)) return;
+      if (confirm(`¿Eliminar "${window.businessTypes[idx]}" de la lista?`)) {
+        window.businessTypes.splice(idx, 1);
+        businessTypes = window.businessTypes;
+        localStorage.setItem('mv_types', JSON.stringify(businessTypes));
+        if (typeof renderBusinessTypes === 'function') renderBusinessTypes();
+        gestionarTiposLocalWeb();
+      }
+    }
+
+    async function sincronizarYCierreDia() {
+      const vendedor = localStorage.getItem('mv_vendedor') || '1 Vendedor Ruta';
+      const hoy = getFechaLocalEC();
+      const ordsHoy = orders.filter(o => (o.iso ? getFechaLocalEC(new Date(o.iso)) : hoy) === hoy);
+      const totalHoy = ordsHoy.reduce((a, b) => a + (b.tot || 0), 0);
+
+      if (!confirm(
+        `📋 RESUMEN CIERRE DEL DÍA (${hoy})\n` +
+        `Vendedor: ${vendedor}\n` +
+        `• Pedidos hoy: ${ordsHoy.length} ($${totalHoy.toFixed(2)})\n` +
+        `• Cobros registrados: ${pays.length}\n` +
+        `• No ventas: ${noSales.length}\n\n` +
+        `¿Enviar cierre a la oficina y actualizar datos desde la nube?`
+      )) return;
+
+      if (CLOUD_DB_URL.includes("TU-PROYECTO")) {
+        return alert("⚠️ Configura primero tu enlace de Firebase en la variable CLOUD_DB_URL.");
+      }
+
+      try {
+        const mvStat = document.getElementById('mv-status');
+        if (mvStat) mvStat.innerText = "Sincronizando...";
+
+        await fetch(`${CLOUD_DB_URL}/cierres/${hoy}_${vendedor.replace(/\s+/g, '_')}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            vendedor,
+            fecha: hoy,
+            horaCierre: new Date().toLocaleString('es-EC'),
+            totalVendido: totalHoy,
+            cantidadPedidos: ordsHoy.length,
+            orders,
+            clients,
+            pays,
+            noSales
+          })
+        });
+
+        await fetch(`${CLOUD_DB_URL}/movimientos_vivos.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ orders, clients, pays, noSales, ultimaSync: new Date().toLocaleString('es-EC') })
+        });
+
+        const respMaster = await fetch(`${CLOUD_DB_URL}/maestros_web.json`);
+        const masterData = await respMaster.json();
+        if (masterData) {
+          if (Array.isArray(masterData.prods)) prods = masterData.prods;
+          if (Array.isArray(masterData.businessTypes)) {
+            businessTypes = masterData.businessTypes;
+            renderBusinessTypes();
+          }
+          if (masterData.salesGoal) {
+            salesGoal = masterData.salesGoal;
+            localStorage.setItem('mv_goal', salesGoal);
+          }
+        }
+
+        sync();
+        drawClients();
+        if (mvStat) mvStat.innerText = "Cierre Enviado ✓";
+        alert(`✅ ¡Sincronización y Cierre del Día completados!\nLos pedidos ya están disponibles en la Web de oficina.`);
+      } catch (err) {
+        alert("❌ Error de conexión al sincronizar. Verifica tu internet e intenta nuevamente.");
+      }
+    }
+
+    async function sincronizarWebNube() {
+      if (CLOUD_DB_URL.includes("TU-PROYECTO")) {
+        return alert("⚠️ Configura primero tu enlace de Firebase en la variable CLOUD_DB_URL.");
+      }
+
+      const accion = prompt(
+        "☁️ SINCRONIZACIÓN WEB (OFICINA)\nElige una opción:\n" +
+        "1. Subir cambios de oficina a los teléfonos (Productos, Precios, Tipos de Locales, Clientes)\n" +
+        "2. Descargar pedidos y cierres enviados por los vendedores",
+        "2"
+      );
+      if (!accion) return;
+
+      try {
+        if (accion === "1") {
+          await fetch(`${CLOUD_DB_URL}/maestros_web.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prods, clients, businessTypes, salesGoal, sriConfig: typeof sriConfig !== 'undefined' ? sriConfig : {}, actualizado: new Date().toLocaleString('es-EC') })
+          });
+          alert("✅ Datos de oficina publicados en la nube.");
+        } else if (accion === "2") {
+          const resp = await fetch(`${CLOUD_DB_URL}/movimientos_vivos.json`);
+          const data = await resp.json();
+          if (!data) return alert("Aún no hay cierres enviados desde los teléfonos.");
+          if (Array.isArray(data.orders)) orders = data.orders;
+          if (Array.isArray(data.clients)) clients = data.clients;
+          if (Array.isArray(data.pays)) pays = data.pays;
+          if (Array.isArray(data.noSales)) noSales = data.noSales;
+          sync();
+          drawClients();
+          alert(`✅ Datos descargados correctamente.\nÚltima sincronización móvil: ${data.ultimaSync || 'Reciente'}`);
+        }
+      } catch (err) {
+        alert("❌ No se pudo conectar con la nube. Revisa tu conexión.");
+      }
+    }
+    let mobUsers = JSON.parse(localStorage.getItem('mv_mob_users')) || [
+      { user: "vendedor1", pass: "1234", nombre: "1 Vendedor Ruta" }
+    ];
+
+    function verificarLoginMovil() {
+      const esMovil = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth <= 1024;
+      const loginBox = document.getElementById('mob-login-screen');
+      if (!loginBox) return;
+      if (!esMovil) { loginBox.style.display = 'none'; return; }
+
+      const sesion = JSON.parse(sessionStorage.getItem('mv_sesion_activa'));
+      if (!sesion) {
+        loginBox.style.display = 'flex';
+      } else {
+        loginBox.style.display = 'none';
+        const mvUsr = document.getElementById('mv-user');
+        if (mvUsr) mvUsr.innerText = sesion.nombre;
+      }
+    }
+
+    function iniciarSesionMovil() {
+      const u = (document.getElementById('ml-user').value || '').trim().toLowerCase();
+      const p = (document.getElementById('ml-pass').value || '').trim();
+      const encontrado = mobUsers.find(x => x.user.toLowerCase() === u && x.pass === p);
+      if (!encontrado) return alert("❌ Usuario o contraseña incorrectos.");
+
+      sessionStorage.setItem('mv_sesion_activa', JSON.stringify(encontrado));
+      localStorage.setItem('mv_vendedor', encontrado.nombre);
+      document.getElementById('mob-login-screen').style.display = 'none';
+      const mvUsr = document.getElementById('mv-user');
+      if (mvUsr) mvUsr.innerText = encontrado.nombre;
+    }
+        function drawClients() {
+      const q = (document.getElementById('q-cli')?.value || '').toLowerCase().trim();
+      const fTipoEl = document.getElementById('f-tipo');
+      const fTipo = (fTipoEl && fTipoEl.value && !soloDiaExacto) ? fTipoEl.value : 'Todos';
+      const box = document.getElementById('list-cli');
+      if (!box) return;
+      box.innerHTML = '';
+
+      const esVistaMovil = window.innerWidth <= 1024;
+      const sinTildes = s => (s || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+      const usuarioActivo = (localStorage.getItem('mv_vendedor') || '').trim().toLowerCase();
+
+      const filtrados = clients.filter(c => {
+        const diaCli = sinTildes(c.dia || 'Todos');
+        const diaBuscado = sinTildes(currentDay || 'Todos');
+        const pasaDia = soloDiaExacto ? (diaCli === diaBuscado) : (esVistaMovil ? true : (diaBuscado === 'todos' || diaCli === diaBuscado));
+        const pasaVendedor = (!soloDiaExacto && esVistaMovil && usuarioActivo)
+          ? (!c.vendedor || c.vendedor.trim().toLowerCase() === usuarioActivo)
+          : true;
+        const pasaTipo = (fTipo === 'Todos' || (c.tipo || '') === fTipo);
+        const pasaTexto = !q || (c.nom || '').toLowerCase().includes(q) || (c.dir || '').toLowerCase().includes(q) || (c.ruc || '').includes(q);
+        return pasaDia && pasaVendedor && pasaTipo && pasaTexto;
+      }).sort((a, b) => (a.nom || '').trim().localeCompare((b.nom || '').trim(), 'es', { sensitivity: 'base' }));
+
+      if (!filtrados.length) {
+        box.innerHTML = `<div class="box" style="text-align:center;">
+          <p style="color:var(--muted);margin-bottom:10px;">${soloDiaExacto ? `No hay clientes asignados para <b>${currentDay}</b>.` : 'No hay clientes registrados para este usuario.'}</p>
+          ${esVistaMovil && soloDiaExacto ? `<button type="button" class="btn btn-p" onclick="abrirRutaDelDia()">🔄 Elegir otro día</button>` : ''}
+        </div>`;
+      } else {
+        filtrados.forEach(c => {
+          const dueH = c.due > 0 ? `<div class="debt"><span>⚠️ Debe: $${c.due.toFixed(2)}</span><button class="btn btn-d" style="padding:4px 8px;font-size:0.75rem" onclick="event.stopPropagation(); pay('${c.id}')">💵 Cobrar</button></div>` : '';
+          const loc = c.gps || c.dir;
+          const novH = c.lastMotivo ? `<div style="background:#fef3c7;color:#92400e;padding:5px 8px;border-radius:6px;font-size:0.78rem;font-weight:600;margin-top:6px;">🕒 ${c.lastVisitTime || ''} · ${c.lastMotivo}</div>` : '';
+
+          if (esVistaMovil) {
+            if (soloDiaExacto) {
+              box.innerHTML += `<div class="card ${c.vis ? 'vis' : ''}" onclick="preguntarCrearPedido('${c.id}')" style="cursor:pointer;"><div style="display:flex;justify-content:space-between;align-items:center;font-size:0.75rem;color:var(--muted);margin-bottom:4px;"><b>${c.dia || 'Todos'} ${c.tipo ? '· ' + c.tipo : ''}</b><span style="font-weight:700;color:${c.vis ? 'var(--success)' : 'var(--primary)'};">${c.vis ? '✓ Visitado' : 'Pendiente ➔'}</span></div><h4 style="font-size:1.05rem;margin-bottom:4px;">${c.nom}</h4><p style="font-size:0.85rem;color:var(--muted);">📍 ${c.dir}</p>${dueH}${novH}</div>`;
+            } else {
+              const saldoTag = c.due > 0
+                ? `<span style="background:#fee2e2;color:#dc2626;padding:3px 7px;border-radius:6px;font-size:0.75rem;font-weight:800;white-space:nowrap;">Debe $${c.due.toFixed(2)}</span>`
+                : `<span style="color:#94a3b8;font-size:0.85rem;">❯</span>`;
+
+              box.innerHTML += `<div onclick="verFichaClienteMovil('${c.id}')" style="background:#fff;padding:12px 14px;border-bottom:1px solid #e2e8f0;border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,0.03);">
+                <div style="min-width:0;flex:1;">
+                  <div style="font-weight:700;font-size:0.98rem;color:#1e293b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.nom}</div>
+                  <div style="font-size:0.78rem;color:#64748b;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">📍 ${c.dir}</div>
+                </div>
+                ${saldoTag}
+              </div>`;
+            }
+          } else {
+            const editBtn = editClientsWebMode ? `<button type="button" class="btn btn-s" style="width:100%;margin-top:8px;padding:8px;font-size:0.85rem;" onclick="openEditCli('${c.id}')">✏️ Editar Datos del Cliente</button>` : '';
+            const tipoTag = c.tipo ? `<span style="background:#e0f2fe;color:#0369a1;padding:2px 7px;border-radius:4px;font-size:0.72rem;font-weight:700;">🏪 ${c.tipo}</span>` : '';
+            box.innerHTML += `<div class="card ${c.vis ? 'vis' : ''}"><div><div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--muted);margin-bottom:4px"><b>${c.id} · ${c.dia || 'Todos'} · ${c.lista || 'Minorista'}</b><span>${c.vis ? '✓ Visitado' : 'Pendiente'}</span></div><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin:2px 0;"><h4>${c.nom}</h4>${tipoTag}</div><p style="font-size:0.82rem;color:var(--muted);margin-top:4px">🪪 RUC: ${c.ruc || 'S/N'}<br>👤 ${c.con} · 📞 ${c.tel}<br>📍 ${c.dir} ${c.gps ? '(GPS ✓)' : ''}</p>${dueH}${novH}${editBtn}</div><div class="c-btns"><button class="btn btn-p" onclick="openOrd('${c.id}')">🛒 Pedido</button><button class="btn btn-l" onclick="noSale('${c.id}')">🚫 No Venta</button><button class="btn btn-l" onclick="openMap('${loc}')" title="Ver en mapa">🗺️</button></div></div>`;
+          }
+        });
+      }
+
+      const hoyStr = getFechaLocalEC();
+      const ventaHoy = orders
+        .filter(o => (o.iso ? getFechaLocalEC(new Date(o.iso)) : hoyStr) === hoyStr)
+        .reduce((acc, o) => acc + Number(o.tot || 0), 0);
+
+      const mrTot = document.getElementById('mr-tot');
+      const mrVis = document.getElementById('mr-vis');
+      const mrVen = document.getElementById('mr-ven');
+      if (mrTot) mrTot.innerText = filtrados.length;
+      if (mrVis) mrVis.innerText = filtrados.filter(c => c.vis).length;
+      if (mrVen) mrVen.innerText = `$${ventaHoy.toFixed(2)}`;
+
+      kpis();
+    }
+
+
+    // --- FUNCIONES COMPLEMENTARIAS PARA QUE TODOS LOS BOTONES FUNCIONEN ---
+    let sriConfig = JSON.parse(localStorage.getItem('mv_sri')) || { ruc: '1002863049001', ambiente: 'PRUEBAS' };
+
+    function getDiaSemanaActualEC() {
+      const dias = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+      return dias[new Date().getDay()] || 'Lunes';
+    }
+
+    function addClient() {
+      const nom = document.getElementById('c-nom').value.trim();
+      const dir = document.getElementById('c-dir').value.trim();
+      if (!nom || !dir) return alert("⚠️ El nombre del negocio y la dirección son obligatorios.");
+      clients.unshift({
+        id: "CLI-" + String(clients.length + 1).padStart(2, '0'),
+        nom,
+        ruc: document.getElementById('c-ruc').value.trim() || "9999999999999",
+        dia: document.getElementById('c-dia').value,
+        lista: document.getElementById('c-lista').value,
+        tipo: document.getElementById('c-tipo')?.value || "",
+        con: document.getElementById('c-con').value.trim() || "Propietario",
+        tel: document.getElementById('c-tel').value.trim() || "593990000000",
+        dir,
+        due: parseFloat(document.getElementById('c-due').value) || 0,
+        gps: document.getElementById('c-gps').value.trim(),
+        vis: false
+      });
+      sync();
+      drawClients();
+      toggleBox('f-cli');
+      document.querySelectorAll('#f-cli input').forEach(i => i.value = '');
+      alert("✅ Cliente guardado correctamente.");
+    }
+
+       function printInv(i) {
+      const o = orders[i];
+      if (!o) return;
+
+      const viejo = document.getElementById('ticket-preview-overlay');
+      if (viejo) viejo.remove();
+
+      const esFac = o.tipoDoc === 'FACTURA' || (o.id || '').startsWith('FAC-');
+      const tituloDoc = esFac ? 'FACTURA' : 'NOTA DE VENTA';
+
+      const filas = (o.det || []).map((d, idx) => typeof d === 'object'
+        ? `<tr style="border-bottom:1px solid #e2e8f0;">
+            <td style="padding:4px 6px;text-align:center;">${idx + 1}</td>
+            <td style="padding:4px 6px;">${d.sku || '-'}</td>
+            <td style="padding:4px 6px;">${d.nom}</td>
+            <td style="padding:4px 6px;text-align:center;font-weight:700;">${d.qty}</td>
+            <td style="padding:4px 6px;text-align:right;">$${Number(d.pre || 0).toFixed(2)}</td>
+            <td style="padding:4px 6px;text-align:right;font-weight:700;">$${Number(d.tot || 0).toFixed(2)}</td>
+          </tr>`
+        : `<tr><td colspan="6" style="padding:4px 6px;">${d}</td></tr>`).join('');
+
+      const div = document.createElement('div');
+      div.id = 'ticket-preview-overlay';
+      div.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:99999;display:flex;align-items:center;justify-content:center;padding:12px;';
+      div.innerHTML = `
+        <div style="background:#fff;width:100%;max-width:780px;max-height:92vh;border-radius:12px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,0.4);">
+          <div style="background:#004a99;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;">
+            <strong>📄 Vista Previa Media Hoja A4 (210mm × 148mm)</strong>
+            <button type="button" onclick="document.getElementById('ticket-preview-overlay').remove()" style="background:#e2e8f0;color:#1e293b;border:none;padding:5px 10px;border-radius:6px;font-weight:bold;cursor:pointer;">✕</button>
+          </div>
+
+          <div style="padding:14px;overflow-y:auto;flex:1;background:#cbd5e1;display:flex;justify-content:center;">
+            <div id="ticket-printable-area" style="width:196mm;min-height:134mm;background:#fff;color:#1e293b;padding:7mm 9mm;box-sizing:border-box;font-family:Arial,sans-serif;font-size:11px;border:1px solid #94a3b8;display:flex;flex-direction:column;justify-content:space-between;">
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #004a99;padding-bottom:6px;margin-bottom:8px;">
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <div style="background:#004a99;color:#fff;font-weight:900;font-size:18px;width:38px;height:38px;border-radius:8px;display:flex;align-items:center;justify-content:center;">CT</div>
+                    <div>
+                      <div style="font-size:15px;font-weight:800;color:#004a99;">COBERTURA TOTAL</div>
+                      <div style="font-size:10px;color:#64748b;">Distribución y Comercio · Ibarra - Ecuador</div>
+                    </div>
+                  </div>
+                  <div style="border:1.5px solid #004a99;border-radius:6px;padding:5px 12px;text-align:right;background:#f8fafc;">
+                    <div style="font-size:10px;font-weight:700;color:#004a99;">${tituloDoc}</div>
+                    <div style="font-size:13px;font-weight:800;color:#dc2626;">N° ${o.id}</div>
+                    <div style="font-size:9.5px;color:#475569;">Fecha: ${o.fec}</div>
+                  </div>
+                </div>
+
+                <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:6px 10px;margin-bottom:8px;font-size:10.5px;">
+                  <div>
+                    <div><b>Cliente:</b> ${o.cli}</div>
+                    <div style="margin-top:2px;"><b>Dirección:</b> ${o.dir || 'Ibarra'}</div>
+                  </div>
+                  <div>
+                    <div><b>RUC / C.I.:</b> ${o.ruc || '9999999999999'}</div>
+                    <div style="margin-top:2px;"><b>Teléfono:</b> ${o.tel || 'S/N'}</div>
+                  </div>
+                </div>
+
+                <table style="width:100%;border-collapse:collapse;font-size:10.5px;">
+                  <thead>
+                    <tr style="background:#004a99;color:#fff;">
+                      <th style="padding:5px 6px;width:28px;text-align:center;">#</th>
+                      <th style="padding:5px 6px;width:75px;text-align:left;">Código</th>
+                      <th style="padding:5px 6px;text-align:left;">Descripción del Producto</th>
+                      <th style="padding:5px 6px;width:48px;text-align:center;">Cant.</th>
+                      <th style="padding:5px 6px;width:65px;text-align:right;">P. Unit</th>
+                      <th style="padding:5px 6px;width:72px;text-align:right;">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>${filas}</tbody>
+                </table>
+              </div>
+
+              <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:10px;padding-top:8px;border-top:1px solid #cbd5e1;">
+                <div style="display:flex;gap:28px;font-size:9.5px;color:#475569;padding-bottom:2px;">
+                  <div style="text-align:center;width:130px;border-top:1px solid #64748b;padding-top:3px;">Firma Autorizada</div>
+                  <div style="text-align:center;width:130px;border-top:1px solid #64748b;padding-top:3px;">Recibí Conforme</div>
+                </div>
+
+                <table style="width:185px;border-collapse:collapse;font-size:10.5px;">
+                  <tr>
+                    <td style="padding:2px 6px;color:#475569;">Subtotal:</td>
+                    <td style="padding:2px 6px;text-align:right;font-weight:700;">$${Number(o.sub || 0).toFixed(2)}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:2px 6px;color:#475569;">IVA 15%:</td>
+                    <td style="padding:2px 6px;text-align:right;font-weight:700;">$${Number(o.iva || 0).toFixed(2)}</td>
+                  </tr>
+                  <tr style="background:#004a99;color:#fff;font-size:12px;">
+                    <td style="padding:5px 6px;font-weight:800;">TOTAL USD:</td>
+                    <td style="padding:5px 6px;text-align:right;font-weight:800;">$${Number(o.tot || 0).toFixed(2)}</td>
+                  </tr>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div style="padding:12px 16px;background:#f8fafc;border-top:1px solid #e2e8f0;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+            <button type="button" onclick="conectarEImprimirBT(${i})" style="padding:11px;background:#0284c7;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;">🔵 Bluetooth (58/80mm)</button>
+            <button type="button" onclick="imprimirTicketSistema()" style="padding:11px;background:#16a34a;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;">🖨️ Imprimir Media A4</button>
+            <button type="button" onclick="descargarMediaA4PDF('${o.id}')" style="padding:11px;background:#dc2626;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;">📄 Guardar PDF (1/2 A4)</button>
+          </div>
+        </div>`;
+      document.body.appendChild(div);
+    }
+
+    function imprimirTicketSistema() {
+      const area = document.getElementById('ticket-printable-area');
+      if (!area) return;
+      const w = window.open('', '_blank');
+      if (!w) { window.print(); return; }
+      w.document.write('<!DOCTYPE html><html><head><title>Comprobante Media A4</title><style>@page{size:A4 portrait;margin:6mm;}body{margin:0;padding:0;font-family:Arial,sans-serif;}#ticket-printable-area{width:100%!important;min-height:135mm!important;border:1px solid #94a3b8!important;}</style></head><body>' + area.outerHTML + '<script>window.onload=function(){window.print();}<\/script></body></html>');
+      w.document.close();
+    }
+
+    function descargarMediaA4PDF(docId) {
+      const area = document.getElementById('ticket-printable-area');
+      if (!area) return;
+      if (typeof html2pdf !== 'undefined') {
+        html2pdf().set({
+          margin: 5,
+          filename: docId + '_MediaA4.pdf',
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: { scale: 2 },
+          jsPDF: { unit: 'mm', format: 'a5', orientation: 'landscape' }
+        }).from(area).save();
+      } else {
+        imprimirTicketSistema();
+      }
+    }
+
+    function drawNoVentas() {
+      const box = document.getElementById('list-nv');
+      if (!box) return;
+      const q = (document.getElementById('q-nv')?.value || '').toLowerCase();
+      const list = noSales.filter(n => n.cli.toLowerCase().includes(q) || n.motivo.toLowerCase().includes(q));
+      box.innerHTML = list.length ? '' : '<div class="box" style="color:var(--muted)">No hay visitas sin venta registradas.</div>';
+      list.forEach(n => {
+        box.innerHTML += `<div class="card" style="border-left-color:var(--danger)"><div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--muted)"><b>${n.id}</b><span>${n.fec}</span></div><h4>${n.cli}</h4><p style="font-size:0.85rem;color:#92400e;margin-top:4px;">🚫 ${n.motivo} (${n.gps || 'Sin GPS'})</p></div>`;
+      });
+    }
+
+    function expNoVentas() {
+      if (!noSales.length) return alert("No hay datos para exportar.");
+      let csv = "ID,Fecha,Cliente,Motivo,GPS\n";
+      noSales.forEach(n => csv += `"${n.id}","${n.fec}","${n.cli}","${n.motivo}","${n.gps || ''}"\n`);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `No_Ventas_${getFechaLocalEC()}.csv`;
+      a.click();
+    }
+
+    function expOrders() {
+      if (!orders.length) return alert("No hay pedidos para exportar.");
+      let csv = "ID,Tipo,Fecha,Cliente,RUC,Subtotal,IVA,Total\n";
+      orders.forEach(o => csv += `"${o.id}","${o.tipoDoc || 'ORDEN'}","${o.fec}","${o.cli}","${o.ruc || ''}",${(o.sub || 0).toFixed(2)},${(o.iva || 0).toFixed(2)},${(o.tot || 0).toFixed(2)}\n`);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `Pedidos_${getFechaLocalEC()}.csv`;
+      a.click();
+    }
+
+    function abrirPromosMob() {
+      const promos = prods.filter(p => p.desc > 0 || p.bonoMin > 0);
+      if (!promos.length) return alert("No hay promociones activas configuradas hoy.");
+      alert("🎁 PROMOCIONES ACTIVAS:\n\n" + promos.map(p => `• ${p.nom}: ${p.desc > 0 ? p.desc + '% desc. ' : ''}${p.bonoMin > 0 ? 'Compra ' + p.bonoMin + ' +' + p.bonoFree + ' gratis' : ''}`).join('\n'));
+    }
+
+       function configSriWeb() {
+      const ruc = prompt("RUC Emisor SRI:", sriConfig.ruc);
+      if (ruc) {
+        sriConfig.ruc = ruc.trim();
+        localStorage.setItem('mv_sri', JSON.stringify(sriConfig));
+        alert("✅ Configuración SRI guardada.");
+      }
+    }
+
+    renderBusinessTypes();
+    drawClients();
+        function abrirInventarioModal() {
+      const viejo = document.getElementById('inv-modal-overlay');
+      if (viejo) viejo.remove();
+
+      const div = document.createElement('div');
+      div.id = 'inv-modal-overlay';
+      div.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:99999;display:flex;align-items:center;justify-content:center;padding:15px;';
+      div.innerHTML = `
+        <div style="background:#fff;width:100%;max-width:920px;max-height:90vh;border-radius:12px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,0.35);">
+          <div style="background:#004a99;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:16px;">📊 Inventario General de Productos (Con y Sin Stock)</strong>
+            <button type="button" onclick="document.getElementById('inv-modal-overlay').remove()" style="background:#e2e8f0;color:#1e293b;border:none;padding:6px 12px;border-radius:6px;font-weight:bold;cursor:pointer;">✕ Cerrar</button>
+          </div>
+          <div style="padding:12px 18px;background:#f8fafc;border-bottom:1px solid #e2e8f0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <input type="text" id="q-inv-mod" placeholder="Buscar producto por código, nombre o marca..." oninput="renderInventarioModal()" style="flex:1;min-width:220px;padding:9px;border:1px solid #cbd5e1;border-radius:6px;">
+            <span id="inv-mod-tot" style="font-size:0.85rem;font-weight:700;color:#004a99;padding:0 8px;"></span>
+            <button type="button" class="btn btn-s" style="min-height:38px;" onclick="expInventarioCSV()">📥 Excel</button>
+            <button type="button" class="btn btn-d" style="min-height:38px;" onclick="descargarProdsPDF()">📄 PDF</button>
+          </div>
+          <div id="inv-mod-body" style="flex:1;overflow-y:auto;padding:14px 18px;"></div>
+        </div>`;
+      document.body.appendChild(div);
+      renderInventarioModal();
+    }
+
+    function renderInventarioModal() {
+      const q = (document.getElementById('q-inv-mod')?.value || '').toLowerCase().trim();
+      const body = document.getElementById('inv-mod-body');
+      const totLbl = document.getElementById('inv-mod-tot');
+      if (!body) return;
+
+      const lista = prods.filter(p =>
+        !q ||
+        (p.nom || '').toLowerCase().includes(q) ||
+        (p.sku || '').toLowerCase().includes(q) ||
+        (p.mar || '').toLowerCase().includes(q)
+      );
+
+      const unidsTot = prods.reduce((a, b) => a + Number(b.stk || 0), 0);
+      if (totLbl) totLbl.innerText = `Productos: ${prods.length} | Unidades totales: ${unidsTot}`;
+
+      if (!lista.length) {
+        body.innerHTML = '<p style="text-align:center;color:#64748b;padding:20px;">No se encontraron productos.</p>';
+        return;
+      }
+
+      const filas = lista.map(p => {
+        const s = Number(p.stk || 0);
+        const estadoTag = s <= 0
+          ? `<span style="background:#fee2e2;color:#dc2626;padding:2px 7px;border-radius:4px;font-weight:700;font-size:0.75rem;">SIN STOCK</span>`
+          : `<span style="background:#dcfce7;color:#16a34a;padding:2px 7px;border-radius:4px;font-weight:700;font-size:0.75rem;">DISPONIBLE</span>`;
+
+        return `<tr style="border-bottom:1px solid #e2e8f0;background:${s <= 0 ? '#fff5f5' : '#fff'};">
+          <td style="padding:8px;"><b>${p.sku}</b></td>
+          <td style="padding:8px;">${p.nom}</td>
+          <td style="padding:8px;">${p.mar || 'GENERAL'}</td>
+          <td style="padding:8px;text-align:right;">$${Number(p.pre || 0).toFixed(2)}</td>
+          <td style="padding:8px;text-align:center;">${estadoTag}</td>
+          <td style="padding:8px;text-align:right;font-weight:800;font-size:0.95rem;color:${s <= 0 ? '#dc2626' : '#1e293b'};">${s}</td>
+          <td style="padding:8px;text-align:center;">
+            <button type="button" onclick="ajustarStockModal('${p.sku}')" style="background:#e2e8f0;color:#1e293b;border:none;padding:5px 9px;border-radius:6px;font-weight:600;cursor:pointer;font-size:0.78rem;">✏️ Editar Stock</button>
+          </td>
+        </tr>`;
+      }).join('');
+
+      body.innerHTML = `<table style="width:100%;border-collapse:collapse;font-size:0.85rem;">
+        <thead>
+          <tr style="border-bottom:2px solid #004a99;text-align:left;color:#64748b;">
+            <th style="padding:8px;">Código</th>
+            <th style="padding:8px;">Producto</th>
+            <th style="padding:8px;">Marca</th>
+            <th style="padding:8px;text-align:right;">Precio</th>
+            <th style="padding:8px;text-align:center;">Estado</th>
+            <th style="padding:8px;text-align:right;">Stock</th>
+            <th style="padding:8px;text-align:center;">Acción</th>
+          </tr>
+        </thead>
+        <tbody>${filas}</tbody>
+      </table>`;
+    }
+
+    function ajustarStockModal(sku) {
+      const p = prods.find(x => x.sku === sku);
+      if (!p) return;
+      const nuevo = parseInt(prompt(`Stock actual de ${p.nom}: ${p.stk || 0}\nIngresa el nuevo stock físico:`, p.stk || 0));
+      if (!isNaN(nuevo) && nuevo >= 0) {
+        p.stk = nuevo;
+        sync();
+        renderInventarioModal();
+        if (typeof drawProds === 'function') drawProds();
+      }
+    }
+    var soloDiaExacto = false;
+    function abrirRutaDelDia() {
+      const viejo = document.getElementById('dia-ruta-overlay');
+      if (viejo) viejo.remove();
+
+      const hoy = getDiaSemanaActualEC();
+      const dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+
+      const botonesHtml = dias.map(d => {
+        const esHoy = (d.toLowerCase() === hoy.toLowerCase());
+        const estiloBtn = esHoy
+          ? 'background:#004a99;color:#fff;border:2px solid #00a8e8;'
+          : 'background:#f8fafc;color:#1e293b;border:1px solid #cbd5e1;';
+        const tagHoy = esHoy ? ' <span style="font-size:0.75rem;background:#00a8e8;color:#fff;padding:2px 6px;border-radius:4px;margin-left:6px;">HOY</span>' : '';
+
+        return `<button type="button" onclick="seleccionarDiaRuta('${d}')" style="${estiloBtn}padding:13px 16px;border-radius:10px;font-weight:700;font-size:1rem;cursor:pointer;display:flex;justify-content:space-between;align-items:center;width:100%;">
+          <span>📅 ${d}${tagHoy}</span>
+          <span>➔</span>
+        </button>`;
+      }).join('');
+
+      const div = document.createElement('div');
+      div.id = 'dia-ruta-overlay';
+      div.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px;';
+      div.innerHTML = `
+        <div style="background:#fff;width:100%;max-width:360px;border-radius:14px;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,0.35);">
+          <div style="background:#004a99;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:1.05rem;">📅 Selecciona el Día de Ruta</strong>
+            <button type="button" onclick="document.getElementById('dia-ruta-overlay').remove()" style="background:#e2e8f0;color:#1e293b;border:none;padding:5px 10px;border-radius:6px;font-weight:bold;cursor:pointer;">✕</button>
+          </div>
+          <div style="padding:16px;display:flex;flex-direction:column;gap:9px;">
+            ${botonesHtml}
+          </div>
+        </div>`;
+      document.body.appendChild(div);
+    }
+
+    function seleccionarDiaRuta(diaElegido) {
+      const overlay = document.getElementById('dia-ruta-overlay');
+      if (overlay) overlay.remove();
+
+      soloDiaExacto = true;
+      currentDay = diaElegido;
+      const fTipoEl = document.getElementById('f-tipo');
+      if (fTipoEl) fTipoEl.value = 'Todos';
+
+      openMobSec('ruta', `Ruta: ${diaElegido}`);
+      const tit = document.getElementById('title');
+      if (tit) tit.innerText = `Ruta: ${diaElegido}`;
+
+      const barDias = document.getElementById('day-filters');
+      if (barDias) barDias.style.setProperty('display', 'none', 'important');
+      drawClients();
+    }
+  </script>
+  /* Cobertura Total: correcciones. Cargar justo antes de </body> */
+var editingOrderId = null, enEdicion = null;
+var CLOUD_DB_URL = 'https://TU-PROYECTO.firebaseio.com';
+
+/* 1. Ventana de pedido y barra móvil (HTML mal anidado) */
+(() => {
+  const a = document.getElementById('mod-ord'), c = a && a.querySelector('#mod-ord');
+  if (!c) return;
+  const caja = [...c.children].filter(e => e.classList.contains('m-box')).pop();
+  const nav = a.querySelector('nav.mob');
+  if (nav) document.body.appendChild(nav);
+  a.replaceChildren(caja);
+  document.getElementById('btn-save-ord').removeAttribute('ontouchend');
+})();
+
+/* Código propio de cada equipo, para que dos teléfonos no repitan números */
+const EQUIPO = localStorage.getItem('mv_equipo') ||
+  Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
+localStorage.setItem('mv_equipo', EQUIPO);
+const sigId = (lista, pref, base, reservar = true) => {
+  const clave = 'mv_seq_' + pref;
+  const usados = lista.flatMap(x => [x.id, x.ordenOrig]).filter(id => String(id).startsWith(pref))
+    .map(id => parseInt(String(id).slice(pref.length)) || 0);
+  const n = Math.max(base - 1, Number(localStorage.getItem(clave)) || 0, ...usados) + (reservar ? 1 : 0);
+  localStorage.setItem(clave, n);
+  return pref + n + (pref === 'CLI-' ? '' : '-' + EQUIPO);
+};
+const moverStock = (o, signo) => (o.det || []).forEach(d => {
+  const p = prods.find(x => x.sku === d.sku);
+  if (p) p.stk = Math.max(0, (p.stk || 0) + signo * Number(d.qty || 0));
+});
+
+/* Al editar: nunca guardar el stock "devuelto" y respetar el precio acordado */
+const _sync = sync;
+sync = () => {
+  const o = enEdicion;
+  if (o) moverStock(o, -1);
+  try { _sync(); } finally { if (o) moverStock(o, 1); }
+};
+const _getPrice = getPrice;
+getPrice = p => enEdicion?.det.find(d => d.sku === p.sku && !d.nom.startsWith('BONO:'))?.pre ?? _getPrice(p);
+// Recordar los números ya usados antes de que se borre alguno
+['ORD-', 'FAC-'].forEach(p => sigId(orders, p, 1001, false));
+
+/* 2. Guardar, editar y eliminar pedidos */
+function closeMod() {
+  if (enEdicion) { moverStock(enEdicion, -1); enEdicion = null; editingOrderId = null; }
+  document.getElementById('mod-ord').classList.remove('open');
+}
+const _openOrd = openOrd;
+openOrd = id => { if (enEdicion) closeMod(); _openOrd(id); };
+
+function editarPedido(i) {
+  const o = orders[i];
+  if (!o) return;
+  curCli = clients.find(c => c.nom === o.cli) || { nom: o.cli, ruc: o.ruc, dir: o.dir, tel: o.tel };
+  enEdicion = o; editingOrderId = o.id;
+  moverStock(o, 1);
+  cart = {};
+  o.det.forEach(d => { if (!d.nom.startsWith('BONO:')) cart[d.sku] = (cart[d.sku] || 0) + d.qty; });
+  document.getElementById('o-cli').innerText = `Editando ${o.id} · ${curCli.nom}`;
+  document.getElementById('hist-box').style.display = 'none';
+  document.getElementById('q-omod').value = '';
+  drawModProds(); calc();
+  document.getElementById('mod-ord').classList.add('open');
+}
+
+function eliminarPedido(i) {
+  const o = orders[i];
+  if (!o || !confirm(`¿Eliminar ${o.id} de ${o.cli}? El stock regresa al inventario.`)) return;
+  moverStock(o, 1);
+  orders.splice(i, 1);
+  sync(); drawOrders();
+}
+
+function saveOrder() {
+  if (!curCli || !Object.keys(cart).length) return alert('Agrega al menos un producto.');
+  const t = calc(), det = [], previo = enEdicion;
+  for (const [sku, q] of Object.entries(cart)) {
+    const p = prods.find(x => x.sku === sku);
+    if (!p) continue;
+    const antes = (previo?.det || []).filter(d => d.sku === sku);
+    if (antes.find(d => !d.nom.startsWith('BONO:'))?.qty === q) { // línea sin cambios: se conserva con su bono
+      det.push(...antes);
+      p.stk = Math.max(0, p.stk - antes.reduce((n, d) => n + d.qty, 0));
+      continue;
+    }
+    const pre = getPrice(p), base = { sku, mar: p.mar || 'GENERAL' };
+    det.push({ ...base, nom: p.nom, qty: q, pre, tot: +(pre * q).toFixed(2) });
+    p.stk = Math.max(0, p.stk - q);
+    const regalo = p.bonoMin > 0 ? Math.min(Math.floor(q / p.bonoMin) * (p.bonoFree || 1), p.stk) : 0;
+    if (regalo) { p.stk -= regalo; det.push({ ...base, nom: `BONO: ${p.nom}`, qty: regalo, pre: 0, tot: 0 }); }
+  }
+  const ahora = new Date();
+  const ped = { tipoDoc: 'ORDEN', estado: 'Pendiente', fec: ahora.toLocaleString('es-EC'), iso: ahora.toISOString(),
+    ...previo, id: previo ? previo.id : sigId(orders, 'ORD-', 1001),
+    cli: curCli.nom, ruc: curCli.ruc || '9999999999999', dir: curCli.dir || '', tel: curCli.tel || '',
+    det, sub: t.sub, iva: t.iva, tot: t.tot };
+  if (previo) orders.splice(orders.indexOf(previo), 1, ped); else orders.unshift(ped);
+  enEdicion = null; editingOrderId = null; curCli.vis = true; cart = {};
+  sync(); closeMod(); drawClients(); if (previo) drawOrders();
+  alert(`Pedido ${ped.id} guardado por $${t.tot.toFixed(2)}`);
+  if (!previo) navigator.geolocation?.getCurrentPosition(
+    g => { ped.gps = `${g.coords.latitude.toFixed(5)}, ${g.coords.longitude.toFixed(5)}`; sync(); },
+    () => { ped.gps = 'Sin GPS'; sync(); }, { timeout: 3000 });
+}
+
+function facturarOrden(i) {
+  const o = orders[i];
+  if (!o || o.tipoDoc === 'FACTURA' || !confirm(`¿Marcar ${o.id} como factura interna? (No se envía al SRI)`)) return;
+  Object.assign(o, { ordenOrig: o.id, id: sigId(orders, 'FAC-', 1001), tipoDoc: 'FACTURA', estado: 'Facturada' });
+  sync(); drawOrders();
+}
+
+const _pay = pay;
+pay = id => {
+  const n = pays.length;
+  _pay(id);
+  if (pays.length > n) { pays[0].id += '-' + EQUIPO; sync(); }
+};
+
+/* 3. Códigos de cliente sin repetirse */
+const _addClient = addClient;
+addClient = () => {
+  const n = clients.length;
+  _addClient();
+  if (clients.length > n) { clients[0].id = sigId(clients.slice(1), 'CLI-', 1); sync(); drawClients(); }
+};
+
+/* 4. Botones que no hacían nada */
+const _go = go;
+go = (id, t) => id === 'inv' ? abrirInventarioModal() : _go(id, t);
+
+function expInventarioCSV() {
+  const filas = prods.map(p => [p.sku, p.nom, p.mar || 'GENERAL', p.pre, p.stk].join(';'));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\uFEFFSKU;Producto;Marca;Precio;Stock\n' + filas.join('\n')], { type: 'text/csv' }));
+  a.download = 'Inventario.csv';
+  a.click();
+}
+
+function gestionarUsuariosMovilWeb() {
+  alert('El inicio de sesión está desactivado: hace falta una base de usuarios compartida.');
+}
+
+function cerrarSesionMovil() { sessionStorage.removeItem('mv_sesion_activa'); location.reload(); }
+
+/* 5. Panel: fecha de Ecuador (antes cambiaba de día a las 19:00) */
+const _kpis = kpis;
+kpis = () => {
+  _kpis();
+  const hoy = getFechaLocalEC();
+  const f = o => getFechaLocalEC(o.iso ? new Date(o.iso) : new Date());
+  const pon = (id, v) => { const e = document.getElementById(id); if (e) e.innerText = v; };
+  const dia = orders.filter(o => f(o) === hoy), mes = orders.filter(o => f(o).slice(0, 7) === hoy.slice(0, 7));
+  const suma = l => '$' + l.reduce((s, o) => s + Number(o.tot || 0), 0).toFixed(2);
+  pon('wd-hoy', suma(dia)); pon('wd-hoy-c', `${dia.length} ventas hoy`);
+  pon('wd-mes', suma(mes)); pon('wd-mes-c', `${mes.length} órdenes del mes`);
+  pon('wd-ns', orders.filter(o => o.tipoDoc !== 'FACTURA').length);
+};
+
+/* 6. Jornada diaria: Pedidos, Facturas y Cobros del día */
+const fechaDe = x => getFechaLocalEC(new Date((x.tipoDoc === 'FACTURA' && x.isoFactura) || x.iso || Date.now()));
+let diaVer = getFechaLocalEC(), verPendientes = false;
+filtroDoc = 'ORDEN';
+
+const _facturar = facturarOrden;
+facturarOrden = i => {
+  const o = orders[i], antes = o && o.id;
+  _facturar(i);
+  if (o && o.id !== antes) { o.isoFactura = new Date().toISOString(); sync(); drawOrders(); }
+};
+
+const atrasado = o => o.tipoDoc !== 'FACTURA' && fechaDe(o) < getFechaLocalEC();
+const _drawOrders = drawOrders;
+drawOrders = () => {
+  _drawOrders();
+  const lista = orders.filter(o => filtroDoc === 'TODOS' || (o.tipoDoc === 'FACTURA') === (filtroDoc === 'FACTURA'));
+  const visible = o => verPendientes ? atrasado(o) : fechaDe(o) === diaVer;
+  const [barra, ...resto] = document.getElementById('list-ped').children;
+  lista.forEach((o, i) => { if (!visible(o)) resto[i].style.display = 'none'; });
+  const n = f => orders.filter(o => visible(o) && (o.tipoDoc === 'FACTURA') === f).length;
+  const boton = (activo, accion, texto) => `<button class="btn ${activo ? 'btn-p' : 'btn-l'}" onclick="${accion}">${texto}</button>`;
+  const pend = orders.filter(atrasado).length;
+  barra.innerHTML =
+    boton(filtroDoc === 'ORDEN', "filtroDoc='ORDEN';drawOrders()", `Pedidos (${n(false)})`) +
+    boton(filtroDoc === 'FACTURA', "filtroDoc='FACTURA';verPendientes=false;drawOrders()", `Facturas (${n(true)})`) +
+    `<input type="date" value="${diaVer}" onchange="verDia(this.value)">` +
+    (pend ? boton(verPendientes, "verPendientes=!verPendientes;filtroDoc='ORDEN';drawOrders()", `Pendientes de otros días (${pend})`) : '') +
+    boton(false, 'descargarHistorial()', 'Descargar historial');
+};
+function verDia(d) { diaVer = d || getFechaLocalEC(); verPendientes = false; drawOrders(); }
+
+const _drawPays = drawPays;
+drawPays = () => {
+  _drawPays();
+  const cajas = document.getElementById('list-cob').children;
+  pays.forEach((p, i) => { if (fechaDe(p) !== getFechaLocalEC()) cajas[i].style.display = 'none'; });
+};
+
+/* A medianoche: nueva jornada */
+function nuevoDia() {
+  const hoy = getFechaLocalEC();
+  if (localStorage.getItem('mv_dia') === hoy || enEdicion) return;
+  clients.forEach(c => { c.vis = false; delete c.lastMotivo; });
+  localStorage.setItem('mv_dia', hoy);
+  diaVer = hoy; verPendientes = false;
+  sync(); drawClients(); drawOrders(); drawPays();
+}
+
+/* Historial en base de datos del equipo (IndexedDB) */
+const conBD = fn => {
+  if (typeof indexedDB === 'undefined') return;
+  const r = indexedDB.open('cobertura', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('docs', { keyPath: 'id' });
+  r.onsuccess = () => fn(r.result.transaction('docs', 'readwrite').objectStore('docs'));
+};
+const archivar = () => conBD(bd => [...orders, ...pays, ...noSales].forEach(x => {
+  bd.put(x);
+  if (x.ordenOrig) bd.delete(x.ordenOrig);
+}));
+const _sync2 = sync;
+sync = () => { _sync2(); archivar(); };
+const _eliminar = eliminarPedido;
+eliminarPedido = i => {
+  const o = orders[i];
+  _eliminar(i);
+  if (o && !orders.includes(o)) conBD(bd => bd.delete(o.id));
+};
+function descargarHistorial() {
+  conBD(bd => bd.getAll().onsuccess = e => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(e.target.result, null, 2)], { type: 'application/json' }));
+    a.download = `Historial_${getFechaLocalEC()}.json`;
+    a.click();
+  });
+}
+
+const _kpis2 = kpis;
+kpis = () => {
+  _kpis2();
+  const n = orders.filter(o => o.tipoDoc !== 'FACTURA' && fechaDe(o) === getFechaLocalEC()).length;
+  ['c-ped', 'mc-ped', 'mv-c-ped'].forEach(id => { const e = document.getElementById(id); if (e) e.innerText = n; });
+};
+
+nuevoDia();
+archivar();
+kpis();
+setInterval(nuevoDia, 30000);
+
+/* 7. Indicadores de ruta y cliente más cercano */
+const clientesDeHoy = () => clients.filter(c => [getDiaSemanaActualEC(), 'Todos'].includes(c.dia || 'Todos'));
+
+function panelJornada() {
+  const lista = document.getElementById('list-cli');
+  if (!lista) return;
+  let caja = document.getElementById('jornada');
+  if (!caja) {
+    caja = document.createElement('div');
+    caja.id = 'jornada';
+    caja.className = 'box';
+    lista.insertAdjacentElement('beforebegin', caja);
+  }
+  const ruta = clientesDeHoy(), hoy = getFechaLocalEC();
+  const ventas = orders.filter(o => fechaDe(o) === hoy);
+  const visitados = ruta.filter(c => c.vis).length;
+  const conPedido = ruta.filter(c => ventas.some(o => o.cli === c.nom)).length;
+  const pct = (a, b) => b ? Math.round(a * 100 / b) : 0;
+  caja.innerHTML = `<b>Ruta de hoy: ${visitados} de ${ruta.length} visitados</b>
+    <div class="goal-track" style="margin:8px 0"><div class="goal-fill" style="width:${pct(visitados, ruta.length)}%"></div></div>
+    <div style="font-size:.85rem">Con pedido: <b>${conPedido}</b> · Efectividad: <b>${pct(conPedido, visitados)}%</b> · Vendido: <b>$${ventas.reduce((t, o) => t + Number(o.tot || 0), 0).toFixed(2)}</b></div>
+    <button class="btn btn-p" style="margin-top:8px" onclick="clienteCercano()">Buscar el cliente más cercano</button>
+    <div id="cercano" style="margin-top:8px"></div>`;
+}
+
+function clienteCercano() {
+  const salida = document.getElementById('cercano');
+  if (!navigator.geolocation) { salida.textContent = 'Este equipo no tiene GPS.'; return; }
+  salida.textContent = 'Buscando tu ubicación…';
+  navigator.geolocation.getCurrentPosition(({ coords }) => {
+    const rad = Math.PI / 180;
+    const cerca = clientesDeHoy().filter(c => !c.vis && c.gps).map(c => {
+      const [la, lo] = c.gps.split(',').map(Number);
+      const km = 6371 * Math.hypot((la - coords.latitude) * rad, (lo - coords.longitude) * rad * Math.cos(la * rad));
+      return { c, km };
+    }).filter(x => !isNaN(x.km)).sort((a, b) => a.km - b.km)[0];
+    if (!cerca) { salida.textContent = 'No quedan clientes pendientes con GPS en la ruta de hoy.'; return; }
+    const a = document.createElement('a');
+    a.href = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(cerca.c.gps);
+    a.target = '_blank';
+    a.textContent = `Ir a ${cerca.c.nom} (${cerca.km.toFixed(1)} km en línea recta)`;
+    salida.replaceChildren(a);
+  }, () => { salida.textContent = 'Activa la ubicación para usar esta función.'; });
+}
+
+const _drawClients = drawClients;
+drawClients = () => { _drawClients(); panelJornada(); };
+drawClients();
+</body>
+</html>
