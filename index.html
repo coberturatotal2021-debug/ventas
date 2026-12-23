@@ -194,22 +194,17 @@
       body:not(.in-sec) nav.mob { display: none !important; }
     }
 
-
   </style>
-    <script src="https://cloudflare.com"></script>
-</head>
-
-<body>
     <div id="mob-login-screen" style="display:none;position:fixed;inset:0;background:linear-gradient(180deg,#004a99 0%,#002244 100%);z-index:999999;flex-direction:column;align-items:center;justify-content:center;padding:24px;color:white;text-align:center;">
     <div style="background:white;color:#004a99;font-weight:900;font-size:2.4rem;width:78px;height:78px;border-radius:18px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(0,0,0,0.3);margin-bottom:14px;">CT</div>
     <h1 style="font-size:1.55rem;font-weight:800;letter-spacing:0.5px;margin-bottom:4px;">CT DISTRIBUCIÓN Y NEGOCIO</h1>
     <p style="font-size:0.88rem;color:#7dd3fc;font-weight:600;margin-bottom:26px;">Ibarra - Ecuador</p>
 
-    <div style="background:rgba(255,255,255,0.1);backdrop-filter:blur(6px);padding:20px;border-radius:14px;width:100%;max-width:340px;border:1px solid rgba(255,255,255,0.2);">
-      <input type="text" id="ml-user" placeholder="Usuario del Vendedor" style="width:100%;padding:12px;border-radius:8px;border:none;margin-bottom:12px;color:#1e293b;">
-      <input type="password" id="ml-pass" placeholder="Contraseña" style="width:100%;padding:12px;border-radius:8px;border:none;margin-bottom:16px;color:#1e293b;">
-      <button type="button" onclick="iniciarSesionMovil()" style="width:100%;padding:13px;background:#00a8e8;color:white;border:none;border-radius:8px;font-weight:800;font-size:1rem;cursor:pointer;">🔐 Ingresar a Ruta</button>
-    </div>
+    <form id="mob-login-form" onsubmit="event.preventDefault(); iniciarSesionMovil();" style="background:rgba(255,255,255,0.1);backdrop-filter:blur(6px);padding:20px;border-radius:14px;width:100%;max-width:340px;border:1px solid rgba(255,255,255,0.2);">
+      <input type="text" id="ml-user" name="username" autocomplete="username" placeholder="Usuario del Vendedor" style="width:100%;padding:12px;border-radius:8px;border:none;margin-bottom:12px;color:#1e293b;">
+      <input type="password" id="ml-pass" name="password" autocomplete="current-password" placeholder="Contraseña" style="width:100%;padding:12px;border-radius:8px;border:none;margin-bottom:16px;color:#1e293b;">
+      <button type="submit" style="width:100%;padding:13px;background:#00a8e8;color:white;border:none;border-radius:8px;font-weight:800;font-size:1rem;cursor:pointer;">🔐 Ingresar a Ruta</button>
+    </form>
   </div>
 
   <aside>
@@ -2781,6 +2776,7 @@ function setGoal() {
       drawClients();
     }
   </script>
+  <script>
   /* Cobertura Total: correcciones. Cargar justo antes de </body> */
 var editingOrderId = null, enEdicion = null;
 var CLOUD_DB_URL = 'https://TU-PROYECTO.firebaseio.com';
@@ -3079,5 +3075,6 @@ function clienteCercano() {
 const _drawClients = drawClients;
 drawClients = () => { _drawClients(); panelJornada(); };
 drawClients();
+  </script>
 </body>
 </html>
